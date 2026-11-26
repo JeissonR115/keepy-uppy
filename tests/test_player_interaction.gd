@@ -165,28 +165,6 @@ func _run_test() -> void:
 	):
 		return
 
-	player_1.global_position = Vector2(72, 152)
-	player_2.global_position = Vector2(248, 110)
-	player_1.velocity = Vector2.ZERO
-	player_2.velocity = Vector2.ZERO
-	balloon.global_position = Vector2(180, 48)
-	balloon.linear_velocity = Vector2.ZERO
-	balloon.angular_velocity = 0.0
-	balloon.gravity_scale = 0.0
-	match_manager.match_state = match_manager.MatchState.ACTIVE
-	match_manager.expected_balloon_player = player_2
-	var cpu: CPUController = player_2.get_node("CPUController")
-	cpu.reaction_time = 0.0
-	player_2.bot_enabled = true
-	var bot_start_x := player_2.global_position.x
-	for _frame in range(10):
-		await physics_frame
-	if not _expect(
-		player_2.global_position.x < bot_start_x,
-		"Local bot did not steer toward the balloon during its turn."
-	):
-		return
-
 	main_scene.queue_free()
 	await process_frame
 	print("Serve attribution, alternating turns, fault resolution, bounded pushes, and arena walls verified.")

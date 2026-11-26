@@ -18,7 +18,7 @@ func _run_test() -> void:
 	root.add_child(main_scene)
 	await process_frame
 	var menu: Node = main_scene.get_node("PlayerCountMenu")
-	menu._select_player_count(2)
+	menu._select_local_match()
 	menu._select_level("classic")
 	var player: PlayerController = main_scene.get_node("Arena/Player1")
 	var balloon: BalloonController = main_scene.get_node("Arena/Balloon")

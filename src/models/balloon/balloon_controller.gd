@@ -466,8 +466,6 @@ func clear_pending_contacts() -> void:
 
 
 func _accept_player_contact(player: CharacterBody2D) -> bool:
-	if player is PlayerController and (player as PlayerController).cpu_balloon_contact_suppressed:
-		return false
 	var player_id := player.get_instance_id()
 	if not player_contacts_armed or setup_overlap_player_ids.has(player_id):
 		return false

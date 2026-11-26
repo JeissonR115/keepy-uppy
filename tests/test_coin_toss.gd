@@ -168,16 +168,6 @@ func _verify_toss(outcome: int, expected_result: String) -> bool:
 
 
 func _run_test() -> void:
-	var simulation_scene: Node = load(
-		"res://src/scenes/simulation/cpu_simulation.tscn"
-	).instantiate()
-	if not _expect(
-		not simulation_scene.has_node("MainMatchPresentation")
-		and not simulation_scene.get_node("Arena/MatchManager").opening_presentation_gate_enabled,
-		"CPU simulation included or enabled the visible match presenter."
-	):
-		return
-	simulation_scene.free()
 	if not await _verify_toss(0, "HEADS"):
 		return
 	if not await _verify_toss(1, "TAILS"):

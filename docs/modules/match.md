@@ -27,7 +27,7 @@
 - `expected_balloon_player`, `last_valid_toucher`, `round_server` y `next_server` representan turnos y saque.
 - `priority_player` se usa para la fuerza de empujones entre jugadores; no determina quién debe tocar el globo.
 - Señales principales: `balloon_turn_changed`, `score_changed`, `round_ended`, `set_won`, `set_ended`, `match_ended`, `downward_fault_replayed` y `priority_changed`.
-- `_on_player_bumped()` aplica empujones normales y de dash, con excepciones para el bot.
+- `_on_player_bumped()` aplica empujones normales y de dash según la prioridad del jugador.
 
 ## Interacciones
 
@@ -35,10 +35,10 @@ El globo informa de toques y piso; los jugadores aportan colisiones y posición.
 
 ## Configuración
 
-Valores exportados en `match_manager.gd`: `target_score` (5 puntos), `sets_to_win` (3), `round_intermission` (1.5 s), `balloon_spawn_offset` (30 px), posiciones de inicio (72,144) y (248,144), `coin_toss_override` (-1 para sorteo aleatorio), `match_seed_override` (-1 para generar una semilla de IA nueva por partida), fuerzas de empuje y `max_push_speed` (320).
+Valores exportados en `match_manager.gd`: `target_score` (5 puntos), `sets_to_win` (3), `round_intermission` (1.5 s), `balloon_spawn_offset` (30 px), posiciones de inicio (72,144) y (248,144), `coin_toss_override` (-1 para sorteo aleatorio), fuerzas de empuje y `max_push_speed` (320).
 
 ## Flujo de ejecución
 
-La partida comienza al instanciar la arena. El menú inicial pausa la escena hasta elegir uno o dos jugadores; luego habilita el bot opcional. Durante juego, el gestor resuelve contactos cada frame de proceso. Al terminar un punto reinicia el saque; al ganar el último set, la interfaz muestra ganador y espera confirmación para volver al menú de jugadores.
+La partida comienza al instanciar la arena. El menú inicial pausa la escena hasta seleccionar la partida local de dos jugadores y una arena. Durante juego, el gestor resuelve contactos cada frame de proceso. Al terminar un punto reinicia el saque; al ganar el último set, la interfaz muestra ganador y espera confirmación para volver al menú local.
 
 Más información: [Globo](balloon.md) · [Interfaz](ui.md) · [Arena](levels.md).

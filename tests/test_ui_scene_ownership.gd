@@ -29,7 +29,6 @@ func _run_test() -> void:
 	for node_path: NodePath in [
 		"Backdrop",
 		"Panel/MenuScroll/Margins/Content/Title",
-		"Panel/MenuScroll/Margins/Content/OnePlayerButton",
 		"Panel/MenuScroll/Margins/Content/TwoPlayersButton",
 		"Panel/MenuScroll/Margins/Content/ControlsButton",
 	]:

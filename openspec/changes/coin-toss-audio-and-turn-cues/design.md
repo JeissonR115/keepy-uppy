@@ -4,9 +4,9 @@
 
 See `proposal.md` for motivation and the capability deltas for user-visible behavior.
 
-- `Main` contains the arena and `PlayerCountMenu`; the CPU simulation scene contains the arena alone. The arena's `MatchManager` does not start on ready. A selected match calls `restart_match()`.
-- On a new match, `MatchManager` emits `coin_toss_completed(result, first_server)` before its deferred round setup. Player input remains disabled and the balloon is not armed until setup completes. Point/round restarts do not emit a new toss. The CPU runner supplies `coin_toss_override` from its episode RNG.
-- The toss currently uses `randi_range()` unless overridden; `match_seed` is assigned after the toss. Therefore `match_seed_override` does not currently seed the toss. Presentation must use the emitted server and must not add RNG calls or change this behavior.
+- `Main` contains the arena and `PlayerCountMenu`. The arena's `MatchManager` does not start on ready. A selected local match calls `restart_match()`.
+- On a new match, `MatchManager` emits `coin_toss_completed(result, first_server)` before its deferred round setup. Player input remains disabled and the balloon is not armed until setup completes. Point/round restarts do not emit a new toss.
+- The toss uses `randi_range()` unless `coin_toss_override` is set. Presentation must use the emitted server and must not add RNG calls or change this behavior.
 - The coin art is four separate RGBA PNGs (`1.png`–`4.png`), each 128×128, not a sprite sheet. No separate heads/tails mapping is documented; the player labels, not an inferred coin side, will communicate the authoritative outcome.
 - The bus layout has `Master`, `SFX`, and `UI`; music players currently use `Master` with local levels of -6 dB and -4 dB. `ControlSettingsManager` stores version-1 bindings in `user://controls.cfg`, and its current save path rewrites the file. The optional `[audio]` section must survive control saves and recovery.
 - Player identity colors live in `PlayerActionCatalog`. Player tint is currently supplied by separate visual profiles, while dash afterimages have a separate tint. The settings screen and scoreboard already use keyboard navigation and match signals.
@@ -17,14 +17,14 @@ See `proposal.md` for motivation and the capability deltas for user-visible beha
 **Goals:**
 
 - Present the existing toss in the playable main scene, then release the already-pending match setup.
-- Keep visuals and any presentation gate out of CPU simulation and at zero duration when no display is available.
+- Complete presentation immediately when no display is available.
 - Reuse existing audio assets and buses while retaining current relative music and effect mixing.
 - Make player tint adjustable once and keep the turn cue tied to authoritative turn state.
 - Allow one extra, independently bounded balloon rescue through an active dash afterimage.
 
 **Non-Goals:**
 
-- Change any match behavior except the explicitly bounded additional dash-afterimage rescue; do not change toss selection, match seeds, scoring, turns, CPU behavior, episode events, or simulation timing.
+- Change any match behavior except the explicitly bounded additional dash-afterimage rescue; do not change toss selection, scoring, turns, or local match timing.
 - Add music or sound effects, replace placeholder audio, or add pointer-dependent settings navigation.
 - Repeat the coin presentation for points, rounds, or sets.
 
@@ -34,7 +34,7 @@ See `proposal.md` for motivation and the capability deltas for user-visible beha
 
 Add a presentation controller to `main.tscn`, not to the shared arena. It is present before the player selects a match, listens for the existing toss signal, and presents the `first_server` argument. A main-scene-only opt-in gate in match setup keeps input disabled and the balloon unarmed until the animation finishes. The gate applies to a new match only; point and round setup retain their existing timing.
 
-When no visible presenter is registered, setup follows the existing path. A headless presenter completes immediately, and the CPU simulation scene remains unchanged and has no presenter. This avoids simulation waits and leaves the episode-seeded `coin_toss_override` authoritative. The animation uses no random selection. The four images are cycled as animation frames; the final emphasis is on the server's label because the art has no specified heads/tails mapping.
+When no visible presenter is registered, setup follows the existing path. A headless presenter completes immediately, and `coin_toss_override` remains available for deterministic tests. The animation uses no random selection. The four images are cycled as animation frames; the final emphasis is on the server's label because the art has no specified heads/tails mapping.
 
 ### Turn cue in world space
 
@@ -57,11 +57,11 @@ Add an `AUDIO SETTINGS` entry to `PlayerCountMenu` that opens a separate keyboar
 ### Validation
 
 - Extend coin-toss tests to cover both overridden toss outcomes, displayed server, a blocked visible start until completion, and no repeated presentation after a point/round.
-- Exercise headless/main-scene and CPU simulation setup to verify no additional wait or episode events.
+- Exercise headless and main-scene setup to verify there is no additional wait or duplicate toss.
 - Extend settings persistence tests for audio round-trip, mute, old files without audio data, and preservation of audio values during binding saves/recovery.
 - Verify one afterimage rescue can follow the primary dash rescue, that further afterimage contacts from the same dash are rejected, and that the limit resets on a new dash.
 - Test that each turn change points the cue to the new expected player, that it is hidden before the first contact and outside active play, and that tint reaches state sprites and afterimages.
-- Verify the new bus and unchanged music local levels, then run the existing focused match, audio, CPU bridge, and simulation tests.
+- Verify the new bus and unchanged music local levels, then run the existing focused local-player, match, and audio tests.
 
 ## Risks / Trade-offs
 

@@ -30,7 +30,6 @@ signal opening_presentation_released
 @export_range(1, 99) var target_score: int = 5
 @export_range(1, 99) var sets_to_win: int = 3
 @export_range(-1, 1, 1) var coin_toss_override: int = -1
-@export_range(-1, 2147483647, 1) var match_seed_override: int = -1
 @export_range(0.0, 10.0, 0.1) var round_intermission: float = 1.5
 @export var player_1_spawn_position: Vector2 = Vector2(72, 144)
 @export var player_2_spawn_position: Vector2 = Vector2(248, 144)
@@ -45,7 +44,6 @@ signal opening_presentation_released
 enum MatchState { SETTING_UP, ACTIVE, ROUND_OVER, COMPLETE }
 
 var match_state: MatchState = MatchState.SETTING_UP
-var match_seed: int = 0
 var round_end_reason: String = ""
 var player_1_score: int = 0
 var player_2_score: int = 0
@@ -117,11 +115,6 @@ func _start_new_match() -> void:
 	balloon.prepare_for_round()
 	var toss_value := randi_range(0, 1) if coin_toss_override < 0 else coin_toss_override
 	coin_toss_result = "HEADS" if toss_value == 0 else "TAILS"
-	match_seed = (
-		randi()
-		if match_seed_override < 0
-		else match_seed_override
-	)
 	var opening_player := player_1 if toss_value == 0 else player_2
 	set_next_server(opening_player)
 	score_changed.emit(player_1_score, player_2_score)
@@ -467,18 +460,11 @@ func _on_player_bumped(
 	opponent: CharacterBody2D,
 	while_dashing: bool
 ) -> void:
-	var player_2_controller := player_2 as PlayerController
 	if player != player_1 and player != player_2:
 		return
 	if opponent != player_1 and opponent != player_2:
 		return
 	if player == opponent or match_state != MatchState.ACTIVE:
-		return
-	if (
-		player == player_2
-		and player_2_controller.bot_enabled
-		and expected_balloon_player != player
-	):
 		return
 
 	var player_id := player.get_instance_id()
@@ -519,17 +505,10 @@ func _flush_pending_player_bumps() -> void:
 func _apply_player_bump(report: Dictionary) -> void:
 	var player := report["player"] as CharacterBody2D
 	var opponent := report["opponent"] as CharacterBody2D
-	var player_2_controller := player_2 as PlayerController
 	if (
 		match_state != MatchState.ACTIVE
 		or report["setup_generation"] != setup_generation
 		or report["round_number"] != round_number
-	):
-		return
-	if (
-		player == player_2
-		and player_2_controller.bot_enabled
-		and report["expected_player"] != player
 	):
 		return
 

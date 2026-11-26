@@ -40,8 +40,6 @@ func _run_test() -> void:
 	):
 		return
 	await _press_menu_key(player_count_menu.keyboard_navigator, KEY_S)
-	await _press_menu_key(player_count_menu.keyboard_navigator, KEY_S)
-	await _press_menu_key(player_count_menu.keyboard_navigator, KEY_S)
 	await _press_menu_key(player_count_menu.keyboard_navigator, KEY_F)
 	if not _expect(
 		screen.visible and not player_count_menu.visible and not pause_menu.visible and paused,
@@ -133,7 +131,7 @@ func _run_test() -> void:
 		"Closing pause did not restore the player-selection menu exclusively."
 	):
 		return
-	player_count_menu._select_player_count(2)
+	player_count_menu._select_local_match()
 	player_count_menu._select_level("classic")
 	if not _expect(not paused and not player_count_menu.visible, "Selecting a mode did not start gameplay."):
 		return

@@ -15,17 +15,18 @@ func _expect(condition: bool, message: String) -> bool:
 
 func _run_test() -> void:
 	var main_scene: Node = load("res://src/scenes/main/main.tscn").instantiate()
+	var manager: MatchManager = main_scene.get_node("Arena/MatchManager")
+	manager.coin_toss_override = 1
 	root.add_child(main_scene)
 	current_scene = main_scene
 	await process_frame
 	var audio_manager: Node = root.get_node("AudioManager")
-	var manager: MatchManager = main_scene.get_node("Arena/MatchManager")
 	var player_1: CharacterBody2D = manager.player_1
 	var player_2: CharacterBody2D = manager.player_2
 	var player_count_menu: PlayerCountMenu = main_scene.get_node("PlayerCountMenu")
 	var pause_menu: PauseMenu = main_scene.get_node("Arena/Scoreboard/PauseMenu")
 
-	player_count_menu._select_player_count(2)
+	player_count_menu._select_local_match()
 	player_count_menu._select_level("classic")
 	if not _expect(
 		audio_manager._last_paths.has("match_start"),
@@ -75,7 +76,7 @@ func _run_test() -> void:
 
 	var menu_sounds := audio_manager.get_child_count()
 	player_count_menu.open_menu()
-	player_count_menu._select_player_count(2)
+	player_count_menu._select_local_match()
 	if not _expect(
 		audio_manager.get_child_count() == menu_sounds + 1
 		and audio_manager._last_paths.has("menu_select"),

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the one-time visual introduction to a match, presenting the actual opening server without changing the toss or delaying headless simulation.
+Defines the one-time visual introduction to a match, presenting the actual opening server without changing the toss or delaying headless startup.
 
 ## ADDED Requirements
 
@@ -12,10 +12,6 @@ The game SHALL present the starting player from the existing match toss in a sho
 #### Scenario: Present a player-versus-player toss
 - **WHEN** a new player-versus-player match begins
 - **THEN** a coin animates and stops while the actual starting player is highlighted below it
-
-#### Scenario: Present a player-versus-CPU toss
-- **WHEN** a new player-versus-CPU match begins
-- **THEN** the same presentation identifies the actual starting player and labels the players "Jugador 1" and "Jugador 2"
 
 #### Scenario: Match labels identify both players
 - **WHEN** the coin presentation is visible
@@ -39,12 +35,8 @@ The game SHALL show the coin presentation for a new match only, not for points, 
 - **WHEN** a point, round, or set restarts within the current match
 - **THEN** gameplay resumes without another coin presentation
 
-### Requirement: Omit presentation delay in headless and CPU simulation
-Headless runs and CPU simulations SHALL omit the coin visuals and any presentation gate, preserving their timing and episode events.
-
-#### Scenario: Run a CPU simulation
-- **WHEN** a CPU simulation starts a match
-- **THEN** it starts without the coin presentation or an added wait and emits the same simulation events as before
+### Requirement: Omit presentation delay in headless runs
+Headless runs SHALL omit the coin visuals and any presentation gate, preserving normal match startup timing.
 
 #### Scenario: Start the game headlessly
 - **WHEN** the project starts a match without a rendered display

@@ -32,6 +32,6 @@ During an active rally after the opening serve contact, the game SHALL show a sm
 - **WHEN** a rally is shown in any arena
 - **THEN** the arrow follows its player in world space and remains positioned above rather than over the character
 
-#### Scenario: Omit the cue in headless simulation
-- **WHEN** the game runs headlessly or in CPU simulation
-- **THEN** no turn-arrow visual or simulation delay is introduced
+#### Scenario: Omit the cue in headless mode
+- **WHEN** the game runs headlessly
+- **THEN** no turn-arrow visual or presentation delay is introduced

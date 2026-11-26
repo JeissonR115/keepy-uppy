@@ -32,7 +32,7 @@ Este módulo define las acciones para ambos jugadores, las traduce desde el Inpu
 
 ## Interacciones
 
-`PlayerController` consulta `PlayerInputReader`; el bot también usa la configuración de acciones para su prefijo, aunque su conducta la decide `PlayerController`. Los menús `PauseMenu`, `PlayerCountMenu`, `ControlSettings` y la vista de ganador usan `MenuKeyboardNavigator`. `ControlSettings` llama a `ControlSettingsManager`; el gestor modifica el Input Map utilizado inmediatamente por los jugadores.
+Cada `PlayerController` consulta su propio `PlayerInputReader` con el prefijo de jugador correspondiente. Los menús `PauseMenu`, `PlayerCountMenu`, `ControlSettings` y la vista de ganador usan `MenuKeyboardNavigator`. `ControlSettings` llama a `ControlSettingsManager`; el gestor modifica el Input Map utilizado inmediatamente por ambos jugadores.
 
 ## Configuración
 
@@ -52,4 +52,4 @@ Los nombres y las teclas predeterminadas están en `PlayerActionCatalog`. `Contr
 
 La escena `Main` instancia `ControlSettingsManager` antes de cargar la arena. El gestor aplica las asignaciones al entrar al árbol. Durante el juego, los lectores consultan el Input Map cada frame de física. La pantalla de controles aparece desde pausa, mantiene la partida pausada y regresa al menú de pausa al cerrar.
 
-Más información: [Jugador y bot](player.md) · [Interfaz](ui.md).
+Más información: [Jugadores locales](player.md) · [Interfaz](ui.md).

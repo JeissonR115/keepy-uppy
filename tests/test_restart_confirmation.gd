@@ -47,7 +47,7 @@ func _run_test() -> void:
 		"Player-count selection did not open automatically when the game started."
 	):
 		return
-	player_count_menu._select_player_count(2)
+	player_count_menu._select_local_match()
 	player_count_menu._select_level("classic")
 	manager.player_1_score = 3
 	manager.player_2_score = 1
@@ -84,36 +84,23 @@ func _run_test() -> void:
 		"Confirmed restart did not open player selection before resetting the match."
 	):
 		return
-	_press_key(player_count_menu.keyboard_navigator, KEY_D)
-	if not _expect(
-		player_count_menu.selected_index == 1,
-		"Horizontal navigation did not select the two-player option (visible=%s, enabled=%s, index=%d)." % [
-			player_count_menu.visible,
-			player_count_menu.keyboard_navigator.enabled,
-			player_count_menu.selected_index,
-		]
-	):
-		return
-	_press_key(player_count_menu.keyboard_navigator, KEY_A)
-	if not _expect(
-		player_count_menu.selected_index == 0,
-		"Horizontal navigation did not return to the one-player option."
-	):
-		return
 	_press_key(player_count_menu.keyboard_navigator, KEY_F)
 	if not _expect(
 		player_count_menu.visible and player_count_menu.showing_levels and paused,
-		"Confirming a player count did not open level selection."
+		"Confirming local two-player play did not open arena selection."
 	):
 		return
 	_press_key(player_count_menu.keyboard_navigator, KEY_F)
+	await process_frame
+	await physics_frame
+	await physics_frame
 	if not _expect(
 		not player_count_menu.visible
 		and manager.match_state == manager.MatchState.ACTIVE
 		and manager.player_1_score == 0 and manager.player_2_score == 0
 		and manager.player_1_sets == 0 and manager.player_2_sets == 0
 		and manager.round_number == 1 and manager.match_winner == null,
-		"Selecting a game mode did not reset the match to a fresh opening state."
+		"Selecting an arena did not reset the local match to a fresh opening state."
 	):
 		return
 	var saved_binding: InputEventKey = settings_manager.get_binding_event("player_1_left")
@@ -128,7 +115,7 @@ func _run_test() -> void:
 	if not _expect(not paused and not pause_menu.visible, "Confirmed restart left the menu or game paused."):
 		return
 
-	print("Restart confirmation, player-count selection, horizontal navigation, full match reset, and saved-control retention verified.")
+	print("Restart confirmation, local match selection, full match reset, and saved-control retention verified.")
 	_remove_test_file()
 	quit()
 

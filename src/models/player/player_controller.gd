@@ -16,7 +16,6 @@ const SurfaceTechniques = preload("res://src/models/player/player_surface_techni
 const JumpTechniques = preload("res://src/models/player/player_jump_techniques.gd")
 
 @export_enum("player_1", "player_2") var input_prefix: String = "player_1"
-@export var bot_enabled: bool = false
 @export var dash_rescue_half_extents: Vector2 = Vector2(22.0, 10.0)
 @export var visual_profile: Resource
 var arena_speed_multiplier: float = 1.0
@@ -45,7 +44,6 @@ var force_move_x: float = 0.0
 var force_move_timer: float = 0.0
 var is_dashing: bool = false
 var dash_rescue_hit: bool = false
-var cpu_balloon_contact_suppressed: bool = false
 var normal_collision_height: float = 0.0
 var jump_input_blocked_until_release: bool = true
 
@@ -54,7 +52,6 @@ var jump_input_blocked_until_release: bool = true
 @onready var priority_indicator: Polygon2D = $PriorityIndicator
 @onready var player_collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var input_reader: PlayerInputReader = $InputReader
-@onready var cpu_controller: CPUController = $CPUController
 @onready var audio_manager: Node = get_node("/root/AudioManager")
 @onready var match_manager: MatchManager = get_parent().get_node("MatchManager")
 @onready var balloon: BalloonController = get_parent().get_node("Balloon")
@@ -103,13 +100,11 @@ func reset_for_round(spawn_position: Vector2) -> void:
 	wall_slide_timer = 0.0
 	climb_stamina = MovementConstants.CLIMB_MAX_STAMINA
 	presentation.reset_visuals()
-	cpu_controller.reset()
 	_set_ducking(false)
 	force_move_x = 0.0
 	force_move_timer = 0.0
 	is_dashing = false
 	dash_rescue_hit = false
-	cpu_balloon_contact_suppressed = false
 	presentation.reset_footsteps()
 	dash_rescue_area.monitoring = false
 
@@ -129,15 +124,8 @@ func _physics_process(delta: float) -> void:
 		if is_zero_approx(platform_drop_timer):
 			set_collision_mask_value(PLATFORM_COLLISION_LAYER_INDEX, true)
 	var grounded := is_on_floor() and platform_drop_timer <= 0.0
-	var cpu_state := cpu_controller.update_decision(delta)
-	var bot_active := cpu_state != CPUController.State.INACTIVE
-	var cpu_intents := cpu_controller.intents
-	var horizontal_input := input_reader.horizontal_intent(
-		bot_enabled, bot_active, cpu_intents.horizontal
-	)
-	var down_held := input_reader.action_held(
-		PlayerActionCatalog.ACTION_DOWN, bot_enabled, bot_active, cpu_intents.down
-	)
+	var horizontal_input := input_reader.horizontal_intent()
+	var down_held := input_reader.is_pressed(PlayerActionCatalog.ACTION_DOWN)
 	var can_accept_gameplay_input := match_manager.accepting_gameplay_input
 	if not can_accept_gameplay_input:
 		horizontal_input = 0.0
@@ -146,9 +134,7 @@ func _physics_process(delta: float) -> void:
 		facing_direction = Vector2.RIGHT if horizontal_input > 0.0 else Vector2.LEFT
 
 	if movement_state == MovementState.DASH and dash_freeze_timer > 0.0:
-		var current_dash_input := input_reader.dash_direction(
-			horizontal_input, bot_enabled, bot_active, cpu_intents.dash_direction
-		)
+		var current_dash_input := input_reader.dash_direction(horizontal_input)
 		if not current_dash_input.is_zero_approx():
 			dash_direction = current_dash_input.normalized()
 		dash_freeze_timer = maxf(dash_freeze_timer - delta, 0.0)
@@ -164,11 +150,9 @@ func _physics_process(delta: float) -> void:
 		and can_accept_gameplay_input
 		and dash_available
 		and dash_cooldown_timer <= 0.0
-		and input_reader.dash_requested(bot_enabled, bot_active, cpu_intents.dash)
+		and input_reader.is_just_pressed(PlayerActionCatalog.ACTION_DASH)
 	):
-		var requested_direction := input_reader.dash_direction(
-			horizontal_input, bot_enabled, bot_active, cpu_intents.dash_direction
-		)
+		var requested_direction := input_reader.dash_direction(horizontal_input)
 		dash_direction = requested_direction.normalized() if not requested_direction.is_zero_approx() else facing_direction
 		dash_available = false
 		dash_refill_cooldown_timer = MovementConstants.DASH_REFILL_COOLDOWN
@@ -192,21 +176,13 @@ func _physics_process(delta: float) -> void:
 	else:
 		coyote_timer = maxf(coyote_timer - delta, 0.0)
 
-	if not bot_enabled and not input_reader.jump_button_held():
+	if not input_reader.jump_held():
 		jump_input_blocked_until_release = false
-	var jump_available := grounded
-	if bot_enabled and bot_active and cpu_intents.jump and not grounded:
-		jump_available = _wall_direction_within(MovementConstants.WALL_CHECK_DIST) != 0.0
 	if not can_accept_gameplay_input:
 		jump_buffer_timer = 0.0
 	elif (
-		(not jump_input_blocked_until_release or bot_enabled)
-		and input_reader.jump_requested(
-			bot_enabled,
-			bot_active,
-			jump_available,
-			cpu_intents.jump
-		)
+		not jump_input_blocked_until_release
+		and input_reader.is_just_pressed(PlayerActionCatalog.ACTION_JUMP)
 	):
 		if grounded and down_held and SurfaceTechniques.is_on_one_way_platform(self):
 			SurfaceTechniques.begin_platform_drop(
@@ -225,9 +201,7 @@ func _physics_process(delta: float) -> void:
 	)
 	var grab_held := (
 		can_accept_gameplay_input
-		and input_reader.action_held(
-			PlayerActionCatalog.ACTION_GRAB, bot_enabled, bot_active, cpu_intents.grab
-		)
+		and input_reader.is_pressed(PlayerActionCatalog.ACTION_GRAB)
 	)
 	var wall_jump_started := false
 	if movement_state == MovementState.CLIMB:
@@ -241,7 +215,7 @@ func _physics_process(delta: float) -> void:
 			ClimbTechniques.update_climb_state(
 				self,
 				MovementConstants,
-				input_reader.vertical_intent(bot_enabled, bot_active, cpu_intents.down),
+				input_reader.vertical_intent(),
 				delta
 			)
 	elif movement_state == MovementState.NORMAL:
@@ -254,7 +228,7 @@ func _physics_process(delta: float) -> void:
 			ClimbTechniques.update_climb_state(
 				self,
 				MovementConstants,
-				input_reader.vertical_intent(bot_enabled, bot_active, cpu_intents.down),
+				input_reader.vertical_intent(),
 				delta
 			)
 
@@ -332,7 +306,7 @@ func _physics_process(delta: float) -> void:
 			var gravity_multiplier := 1.0
 			if (
 				absf(velocity.y) <= MovementConstants.HALF_GRAV_THRESHOLD
-				and input_reader.jump_held(bot_enabled, bot_active, var_jump_timer)
+				and input_reader.jump_held()
 			):
 				gravity_multiplier = 0.5
 			if (
@@ -350,7 +324,7 @@ func _physics_process(delta: float) -> void:
 					MovementConstants.GRAVITY * gravity_multiplier * delta
 				)
 		if not grounded or jumped:
-			_update_variable_jump(delta, bot_active)
+			_update_variable_jump(delta)
 
 	var upward_speed := velocity.y
 	var dash_velocity_before_move := velocity
@@ -400,9 +374,9 @@ func _climbable_wall_direction_within(distance: float) -> float:
 
 func _perform_wall_jump(wall_jump_direction: float, from_climb: bool) -> void: ClimbTechniques.perform_wall_jump(self, MovementConstants, wall_jump_direction, from_climb)
 
-func _update_variable_jump(delta: float, bot_active: bool) -> void:
+func _update_variable_jump(delta: float) -> void:
 	JumpTechniques.update_variable_jump(
-		self, delta, input_reader.jump_held(bot_enabled, bot_active, var_jump_timer),
+		self, delta, input_reader.jump_held(),
 		MovementConstants.JUMP_CUT_MULTIPLIER
 	)
 

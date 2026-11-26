@@ -67,7 +67,7 @@ func _run_test() -> void:
 		"Closing pause did not restore the startup player-count menu."
 	):
 		return
-	player_count_menu._select_player_count(2)
+	player_count_menu._select_local_match()
 	player_count_menu._select_level("classic")
 	if not _expect(not paused, "Selecting a mode did not resume gameplay."):
 		return

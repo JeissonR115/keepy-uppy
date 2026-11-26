@@ -9,76 +9,10 @@ Open this folder in Godot 4.x and run the project. The main scene is
 `assets/sprites/arena/foreground_tilesets.png` and are selected from the
 arena catalog before each match.
 
-At startup, choose **1 PLAYER** to play against a simple bot or **2 PLAYERS**
-for local multiplayer, then choose the arena. Use Player 1's Up/Down controls
-(W/S by default) and Jump (F) to select. In one-player mode, the bot controls
-Player 2 and moves to intercept the balloon on its turn. If Player 1 is close
-to the balloon on the bot's turn, it tries to challenge and push Player 1 away
-first.
-
-## Optional Python CPU
-
-The normal one-player match can use the sibling Python policy after it is
-configured in `user://python-policy.cfg`:
-
-Create the file in Godot's per-user data directory, not in either project
-folder. The default locations are:
-
-- Linux: `~/.local/share/godot/app_userdata/Keepy Uppy/python-policy.cfg`
-- Windows: `%APPDATA%\Godot\app_userdata\Keepy Uppy\python-policy.cfg`
-
-If the configuration is missing or unreadable, the game reports the exact
-path it checked and creates `python-policy.cfg.example` beside it. Edit that
-example with your local paths, then save a copy as `python-policy.cfg`.
-
-Use the absolute paths for `uv` and the sibling `keepy-uppy-ai` project in the
-configuration. Quote both path values as shown below; Godot's config parser
-requires strings to be quoted. For example, on Linux:
-
-```ini
-[python_policy]
-enabled=true
-executable="/home/your-user/.local/bin/uv"
-ai_project_path="/home/your-user/Dev/keepy-uppy-ai"
-bridge_port=8766
-startup_timeout=5.0
-```
-
-On Windows, use forward slashes in the absolute paths:
-
-```ini
-[python_policy]
-enabled=true
-executable="C:/Users/your-user/.local/bin/uv.exe"
-ai_project_path="C:/Users/your-user/Dev/keepy-uppy-ai"
-bridge_port=8766
-startup_timeout=5.0
-```
-
-Restart the game after creating or changing this file. To test the equivalent
-command manually:
-
-```sh
-uv run --project "/home/your-user/Dev/keepy-uppy-ai" run-live --host 127.0.0.1 --port 8766 --level classic
-```
-
-In Windows PowerShell:
-
-```powershell
-uv run --project "C:/Users/your-user/Dev/keepy-uppy-ai" run-live --host 127.0.0.1 --port 8766 --level classic
-```
-
-If the configuration is missing or invalid, or Python cannot connect within
-the startup timeout, the match continues with `LocalBrain` and displays the
-fallback reason.
-
-Verify live control, fallback, port release, and process cleanup with:
-
-```sh
-godot --headless --path . --script res://tests/test_python_policy_match_integration.gd
-godot --headless --path . --script res://tests/test_python_policy_fallback.gd
-godot --headless --path . --script res://tests/test_python_policy_live_integration.gd
-```
+At startup, choose **2 PLAYERS** for local multiplayer, then choose the arena.
+Use Player 1's Up/Down controls (W/S by default) and Jump (F) to navigate the
+menu. Each player controls their own character with their configured local
+keyboard actions.
 
 ## Display
 
@@ -134,7 +68,7 @@ Gameplay sounds are limited to the actions assigned in
 death, and respawn remain silent.
 
 Menu music (`assets/music/menu.wav`) starts automatically and loops while the
-player is outside a match. Selecting a mode switches to looping
+player is outside a match. Selecting an arena switches to looping
 `assets/music/bgMusic.wav`, mixed at -4 dB and a slightly lower pitch
 (0.92); menu music is mixed at -6 dB. The menu track returns automatically
 when the match ends. Verify transitions and loop settings with:
@@ -170,10 +104,10 @@ godot --headless --path . --script res://tests/test_arena_layout.gd
 ## Pause and menu navigation
 
 - Press **Escape** during play to open or close the pause menu.
-- At startup, the player-count menu is the only menu open. Select **Keyboard Controls** to edit bindings before choosing a game mode; returning from controls restores player selection. After choosing one or two players, choose a catalog arena and review its preview and details.
+- At startup, the local-match menu is the only menu open. Select **Keyboard Controls** to edit bindings before starting a match; returning from controls restores the menu. Choose **2 PLAYERS**, then select a catalog arena and review its preview and details.
 - Only one menu is shown at a time: opening pause hides player selection, and opening controls replaces the menu that launched it.
 - The pause menu is a single vertical column: Player 1's **Up/Down** actions (default W/S) move between options; **Left/Right** do not change its selection. The restart confirmation uses **Left/Right** (default A/D) to choose Yes or No. Other menus also use Player 1's current directional actions; **Jump** confirms (default F) and **Dash** goes back (default G). Remapping those actions updates menu navigation too.
-- Choose **Resume**, **Restart**, or **Controls**. Confirming **Restart** opens player-count and then arena selection; choosing an arena starts a fresh match and retains saved control bindings.
+- Choose **Resume**, **Restart**, or **Controls**. Confirming **Restart** opens local-match and then arena selection; choosing an arena starts a fresh match and retains saved control bindings.
 - Player-count, controls, and winner menus remain keyboard navigable. Escape opens or closes pause during play and cancels an active key capture.
 
 Verify pause navigation, restart cancellation, controls entry, and gameplay isolation with:
@@ -240,11 +174,8 @@ Controls-menu acceptance checks (covered by `test_control_settings_ui.gd`):
 - [x] Use W/S to reach **RESTORE DEFAULTS**, press F, and restore both players' documented defaults.
 - [x] Use G to return to pause and choose **RESUME** with F.
 
-The project currently contains 47 `tests/test_*.gd` scripts. On the pre-refactor
-Godot 4.7.2 baseline, 27 of 39 scripts exited successfully, 12 had documented
-pre-existing failures, and the main scene exited successfully with
-`godot --headless --path . --quit-after 5`. Run the current suite and scene launch
-with:
+GDScript tests live under `tests/` and run individually with Godot. Run the
+retained suite and launch the main scene headlessly with:
 
 ```sh
 for test in tests/test_*.gd; do
@@ -382,7 +313,7 @@ Manual match and score checks:
 - [ ] Let a serve fall without another valid touch and confirm the receiver scores; then make another valid touch and confirm the point goes to that toucher's opponent.
 - [ ] Confirm each point winner serves next, including the first point after a set.
 - [ ] Confirm the HUD shows points and sets; the first player to five points wins a set, 4-4 needs only one more point, and point scores reset while set scores remain.
-- [ ] Win three sets and confirm the winner screen appears; select **OK** and confirm the player-count menu returns, then selecting a mode starts a fresh match.
+- [ ] Win three sets and confirm the winner screen appears; select **OK** and confirm the local-match menu returns, then selecting an arena starts a fresh match.
 - [ ] Confirm duplicate ground notifications during a resolving point cannot award an extra point.
 - [ ] Confirm the compact HUD stays within the viewport and its backdrop does not cover the balloon or players.
 
