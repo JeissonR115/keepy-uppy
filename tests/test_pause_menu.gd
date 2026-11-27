@@ -159,6 +159,9 @@ func _run_test() -> void:
 	Input.action_press("player_1_down")
 	await process_frame
 	Input.action_release("player_1_down")
+	Input.action_press("player_1_down")
+	await process_frame
+	Input.action_release("player_1_down")
 	Input.action_press("player_1_jump")
 	await process_frame
 	Input.action_release("player_1_jump")

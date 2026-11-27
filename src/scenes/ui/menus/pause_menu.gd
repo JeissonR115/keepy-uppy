@@ -6,11 +6,12 @@ signal closed
 signal controls_requested
 signal audio_settings_requested
 signal player_count_requested
+signal restart_requested
 
 enum MenuScreen { HIDDEN, PAUSE, RESTART_CONFIRMATION, CONTROLS, AUDIO_SETTINGS }
 
 const PAUSE_LAYER := 127
-const PAUSE_OPTIONS: Array[String] = ["RESUME", "RESTART", "CONTROLS", "AUDIO SETTINGS"]
+const PAUSE_OPTIONS: Array[String] = ["RESUME", "RESTART", "RETURN TO MENU", "CONTROLS", "AUDIO SETTINGS"]
 const CONFIRMATION_OPTIONS: Array[String] = ["YES, RESTART", "NO, GO BACK"]
 
 @onready var pause_panel: PanelContainer = $PausePanel
@@ -18,6 +19,7 @@ const CONFIRMATION_OPTIONS: Array[String] = ["YES, RESTART", "NO, GO BACK"]
 @onready var pause_buttons: Array[Button] = [
 	$PausePanel/Content/Options/ResumeButton,
 	$PausePanel/Content/Options/RestartButton,
+	$PausePanel/Content/Options/ReturnToMenuButton,
 	$PausePanel/Content/Options/ControlsButton,
 	$PausePanel/Content/Options/AudioSettingsButton,
 ]
@@ -186,17 +188,19 @@ func _on_pause_option_pressed(index: int) -> void:
 			_show_panel(confirmation_panel)
 			_set_confirmation_selection()
 		2:
-			open_controls()
+			close_pause()
+			player_count_requested.emit()
 		3:
+			open_controls()
+		4:
 			open_audio_settings()
 
 
 func _on_confirmation_pressed(index: int) -> void:
 	audio_manager.call("play", "menu_select")
 	if index == 0:
-		current_screen = MenuScreen.HIDDEN
-		visible = false
-		player_count_requested.emit()
+		close_pause()
+		restart_requested.emit()
 	else:
 		_cancel_restart_confirmation()
 

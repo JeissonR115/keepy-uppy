@@ -1,5 +1,9 @@
 # Proposal
 
+## Scope reconciliation (2026-11-26)
+
+The CPU-deletion scope in this proposal is superseded by the active `enhance-tactical-cpu-opponent` change. The completed tasks below remain a historical record of the two-player cleanup and prior AI removals; they do not authorize additional CPU deletion. Preserve the current heuristic opponent and its shared input/movement path while tactical navigation is implemented. The remaining tasks in this change are limited to acceptance of local two-player gameplay and stale-reference verification that does not remove or disable the opponent.
+
 ## Why
 
 Keepy Uppy currently includes local CPU opponents, a Test CPU mode, a Godot–Python bridge, and a Python-policy launcher, although the intended game is local multiplayer for two human players. These AI-only systems also add branches to shared player, balloon, and match code; removing those branches will restore a straightforward two-player-only game while preserving its existing movement and match rules.

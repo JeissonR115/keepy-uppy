@@ -16,6 +16,12 @@ This document describes the implemented heuristic architecture and optional moni
 - `AIOpponentMemory` retains at most 64 accepted observations from active human-versus-AI play and exposes movement, position, jump, dash, and balloon-response rates. Adaptive policy consumes these estimates after its minimum sample threshold; the estimates are not learned model output and are never persisted.
 - `BalloonController` owns physical contacts and impulses. `MatchManager` owns legal turn, serve, scoring, sets, and match state.
 
+## Arena navigation geometry
+
+`AINavigationMap.build()` extracts a fresh map from the selected `ArenaData.map_scene`; the resulting surface IDs include the arena ID, so geometry from one selection cannot be reused under another. Current registered maps use either a `StaticBody2D` rectangle floor or `TileMapLayer` collision polygons. Extraction uses only upward-facing polygon edges for support surfaces, keeps the tile-set one-way flag/layer role, and reads `climbable_wall` groups as vertical spans. The hazard arena inherits Sky Towers geometry and contributes grouped spike/fan hazard locations. Touching support edges form walk links; overlapping regions form conservative jump/drop candidates, while climb candidates also require an extracted connecting wall span. The controller-backed test executes representative generated transitions and every supported command through `PlayerController`. These geometric bounds and tests do not prove every candidate is safe in every runtime state, so blocked edges are invalidated and replanned. Dash and wall-jump commands are available but are not currently inferred as arena graph edges. A stationary first serve is handled without a predicted contact deadline. No authored navigation fallback is currently needed.
+
+The extractor reports maps unavailable when it cannot find support edges and records unsupported collision shapes in `extraction_errors`. It currently understands rectangle static shapes and tile collision polygons; other static shape types need an explicit extractor before they can contribute support. Visual polygons are not treated as collision. Hazard locations are estimates and do not represent full swept hazard volumes. The graph currently exposes only touching, same-height walk links; proximity alone never creates a jump, wall-jump, climb, drop, or dash link. These abilities execute through `PlayerController`, and movement or contact results remain physics-owned. The geometry and controller tests cover all four registered maps, with the controller-action exercise using Classic Court.
+
 ## Implemented and optional component view
 
 ```text
@@ -58,7 +64,7 @@ The local keyboard path, typed command source, snapshot builder, trajectory pred
 6. **Command:** provide horizontal/vertical axes and held/press/release action lists through `PlayerCommandInputSource`; the controller-facing `PlayerInputReader` methods remain unchanged.
 7. **Execution:** the existing `PlayerController` remains responsible for jump buffering, dash/climb rules, velocity, collisions, surface behavior, and `move_and_slide()`. The AI must not set velocity, position, movement state, or dash internals.
 8. **Authority:** `BalloonController` continues to detect contacts and calculate impulses. `MatchManager` continues to validate the expected toucher and update turns, faults, points, sets, and winner. The AI observes these results through state/signals; it never edits match fields.
-9. **Reset:** clear per-rally command edges and tactical intent at `round_started`; clear memory at `coin_toss_completed` (new match), retain bounded observations across rounds/sets, and clear on deactivation or `match_ended`. Nothing is persisted.
+9. **Reset:** clear per-rally command edges and tactical intent at `round_started` and on `balloon_turn_changed`; clear memory at `coin_toss_completed` (new match), retain bounded observations across rounds/sets, and clear on deactivation or `match_ended`. A turn-change reset drops stale command/route state only; it does not change match, balloon, or player physics state. Nothing is persisted.
 
 ## Input-source boundary
 
@@ -73,7 +79,7 @@ The local keyboard path, typed command source, snapshot builder, trajectory pred
 | `just_pressed_actions` | One-shot press edges, consumed by the command source. |
 | `just_released_actions` | One-shot release edges, consumed by the command source. |
 
-`PlayerController.reset_for_round()` clears active source state and pending command edges. `AIController` holds continuous intent between 20 Hz decisions and prevents repeated jump/dash edges while the same action remains selected. Commands cannot override the controller's gameplay-input gate or the match authority.
+`PlayerController.reset_for_round()` clears active source state and pending command edges. `AIController` holds continuous intent between 20 Hz decisions and prevents repeated jump/dash edges while the same action remains selected. When `MatchManager.balloon_turn_changed` fires, the enabled AI clears its current command, previous intent, route progress, and last decision snapshot so incompatible contact intent cannot survive the transition; the next scheduled decision reads the new `expected_balloon_player`. Commands cannot override the controller's gameplay-input gate or the match authority.
 
 ## Observation and decision cadence
 
@@ -87,7 +93,9 @@ The local keyboard path, typed command source, snapshot builder, trajectory pred
 
 `MatchManager.expected_balloon_player` is the authoritative turn. `priority_player` only governs player-to-player push strength. `accepting_gameplay_input` and `match_state` gate play. `BalloonController` also applies contact-arming, setup-overlap, and cooldown checks. There is no current public legality-query API.
 
-No exact contact-eligibility query was added: the policy uses authoritative match/turn and balloon contact-arming state as hard filters, while geometric reach remains an estimate. On P1's turn, the AI retreats away from the balloon; on P2's own serve, the stationary balloon estimate permits the first contact. Distance or a predicted path is never proof of contact legality. Existing engine checks still resolve every physical contact and fault.
+No exact contact-eligibility query was added: the policy uses authoritative match/turn and balloon contact-arming state as hard filters, while geometric reach remains an estimate. On P1's turn, the AI route-searches reachable support positions near future balloon samples, adding route travel time and estimated distance to the sample as costs. Rival proximity and bounded opponent-position tendencies may add costs only; they do not override route feasibility or create contact intent. On P2's own serve, the stationary balloon estimate permits the first contact. Distance or a predicted path is never proof of contact legality. Existing engine checks still resolve every physical contact and fault.
+
+The focused identity/turn regression checks are `test_ai_observation.gd`, `test_ai_utility_evaluator.gd`, and `test_ai_turn_transition.gd`; they verify stable turn mapping, contact eligibility in both turn states, and stale-command clearing after an accepted contact.
 
 ## Trajectory prediction
 

@@ -14,6 +14,7 @@ var last_observation: AIObservation
 var last_prediction: AITrajectoryPrediction
 var last_decision: AIDecision
 var last_opponent_estimate: AIOpponentEstimate
+var last_navigation_route: Dictionary = {}
 var active_episode_record: AIEpisodeRecord
 var last_completed_episode_record: AIEpisodeRecord
 
@@ -22,6 +23,10 @@ var _player_2: PlayerController
 var _balloon: BalloonController
 var _match_manager: MatchManager
 var _level_manager: LevelManager
+var _navigation_map: AINavigationMap
+var _navigation_map_arena_id: String = ""
+var _path_progress := AIPathProgressTracker.new()
+var _previous_transition_id: String = ""
 var _command_source := PlayerCommandInputSource.new()
 var _opponent_memory := AIOpponentMemory.new()
 var _dashboard_telemetry: AIDashboardTelemetry
@@ -38,6 +43,7 @@ func _ready() -> void:
 	_level_manager = get_parent().get_node("LevelManager")
 	_match_manager.round_started.connect(_reset_policy_state)
 	_match_manager.coin_toss_completed.connect(_on_new_match_started)
+	_match_manager.balloon_turn_changed.connect(_on_balloon_turn_changed)
 	_match_manager.match_ended.connect(_on_match_ended)
 
 
@@ -128,11 +134,16 @@ func _evaluate_current_state() -> void:
 		return
 	_opponent_memory.observe(observation)
 	var opponent_estimate := _opponent_memory.estimate()
+	var navigation_map := _get_navigation_map()
+	var invalid_edge_ids := _path_progress.invalid_edges(decision_count)
 	var decision := AIUtilityEvaluator.evaluate(
 		observation,
 		prediction,
 		configuration,
-		opponent_estimate
+		opponent_estimate,
+		navigation_map,
+		invalid_edge_ids,
+		_match_manager.get_ai_downward_risk_snapshot(_player_2)
 	)
 	if decision == null or decision.selected_action == null:
 		_command_source.reset()
@@ -142,6 +153,31 @@ func _evaluate_current_state() -> void:
 
 	var action := decision.selected_action
 	var command := action.to_player_command()
+	var route: Dictionary = decision.navigation_route
+	var route_transitions: Array = route.get("transitions", [])
+	if not route_transitions.is_empty():
+		var transition: Dictionary = route_transitions[0]
+		var next_surface := navigation_map.get_surface_by_id(transition.get("to", ""))
+		if next_surface != null:
+			var route_target := Vector2((next_surface.left + next_surface.right) * 0.5, next_surface.top)
+			command = AINavigationPlanner.command_for_transition(transition, _controlled_player_position(observation), route_target)
+			var transition_id := String(transition.get("id", ""))
+			if transition_id == _previous_transition_id:
+				match String(transition.get("action", "")):
+					"jump", "wall_jump", "drop":
+						command.just_pressed_actions.erase(PlayerActionCatalog.ACTION_JUMP)
+					"dash":
+						command.just_pressed_actions.erase(PlayerActionCatalog.ACTION_DASH)
+			_previous_transition_id = transition_id
+			_path_progress.observe(
+				String(transition.get("id", "")),
+				_controlled_player_position(observation),
+				route_target,
+				decision_count
+			)
+	else:
+		_previous_transition_id = ""
+		_path_progress.clear_active_edge()
 	if action.intent == _previous_intent:
 		if action.jump_pressed:
 			command.just_pressed_actions.erase(PlayerActionCatalog.ACTION_JUMP)
@@ -155,6 +191,7 @@ func _evaluate_current_state() -> void:
 	last_prediction = prediction
 	last_decision = decision
 	last_opponent_estimate = opponent_estimate
+	last_navigation_route = route.duplicate(true)
 	last_decision_latency_usec = Time.get_ticks_usec() - started_at_usec
 	decision_count += 1
 
@@ -167,7 +204,15 @@ func _reset_policy_state(_round_number: int, _server: CharacterBody2D) -> void:
 	last_prediction = null
 	last_decision = null
 	last_decision_latency_usec = 0
+	last_navigation_route.clear()
+	_path_progress.reset()
+	_previous_transition_id = ""
 	_dashboard_telemetry_elapsed = 0.0
+
+
+func _on_balloon_turn_changed(_expected_player: CharacterBody2D) -> void:
+	if enabled:
+		_reset_policy_state(-1, null)
 
 
 func _on_match_ended(_winner: CharacterBody2D) -> void:
@@ -199,6 +244,25 @@ func _capture_observation() -> AIObservation:
 		_match_manager,
 		_level_manager.get_selected_arena()
 	)
+
+
+func _get_navigation_map() -> AINavigationMap:
+	var arena := _level_manager.get_selected_arena()
+	if arena == null:
+		_navigation_map = null
+		_navigation_map_arena_id = ""
+		return null
+	if _navigation_map == null or _navigation_map_arena_id != arena.id:
+		_path_progress.reset()
+		_previous_transition_id = ""
+		last_navigation_route.clear()
+		_navigation_map = AINavigationMap.build(arena)
+		_navigation_map_arena_id = arena.id
+	return _navigation_map
+
+
+func _controlled_player_position(observation: AIObservation) -> Vector2:
+	return observation.player_2_position if observation.controlled_player_id == PlayerActionCatalog.PLAYER_TWO_PREFIX else observation.player_1_position
 
 
 func _update_dashboard_telemetry(delta: float, ai_status: String) -> void:

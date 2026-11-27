@@ -15,6 +15,8 @@ This document covers the implemented in-process observation snapshot v2, bounded
 
 The in-process type `AIObservation` exposes `schema_version`, `physics_tick`, and `controlled_player_id`, plus copied `player_1_*`, `player_2_*`, `balloon_*`, `match_*`, and `arena_*` values. It includes player movement/resources, balloon state and physics parameters, match state/turn/scoring values, and active arena metadata. Schema v2 adds the balloon collision radius/mask and trampoline rebound speed used by prediction. State enums and player references are mapped to stable strings. The public properties have no setters; the snapshot retains no Nodes, Resources, arrays, or dictionaries. The episode-record conversion uses primitive values/arrays and includes no match ID or external transport sequence.
 
+The playable controller may additionally request `AIDownwardRiskSnapshot` from `MatchManager` for its controlled player. This getter-only value reports whether an authoritative downward warning is active and the player's prior downward-fault count. It is a narrow, read-only utility input rather than part of `AIObservation` or the episode-record schema. Predicted future contact points remain uncertain estimates and are never treated as guaranteed contacts or faults.
+
 ## Player controlled by the playable AI (P2)
 
 The current node is `Arena/Player2`, an instance of `player_placeholder.tscn` with `input_prefix = "player_2"`. The source script is `PlayerController`, extending `CharacterBody2D`.
@@ -97,7 +99,7 @@ The source is `Arena/MatchManager`.
 |---|---|---|---|---|
 | `match_state`, `match_mode` | **Existing / Implemented:** stable `String` values in snapshot | `MatchManager` enums map to `local_two_player`, `human_vs_ai`, or the harness-only `offline_episode` in `AIObservation`. | Enum mapping. | Each capture. |
 | `accepting_gameplay_input` | **Existing / Implemented:** `bool` | `MatchManager.accepting_gameplay_input` -> `AIObservation.accepting_gameplay_input`. | No. | Each capture. |
-| `expected_balloon_player` | **Existing / Implemented:** stable `String` ID | `MatchManager.expected_balloon_player` maps to `"player_1"`, `"player_2"`, or `"none"`; authoritative turn. | Reference mapped to stable ID. | Each capture. |
+| `expected_balloon_player` | **Existing / Implemented:** stable `String` ID | `MatchManager.expected_balloon_player` maps to `"player_1"`, `"player_2"`, or `"none"`; this is the sole authoritative contact-turn value. `AIController` compares it with `controlled_player_id` through the utility evaluator. | Reference mapped to stable ID. | Each capture. |
 | `round_server`, `next_server`, `last_valid_toucher`, `priority_player` | **Existing / Implemented:** stable `String` IDs | Same-named `MatchManager` references map to `AIObservation` IDs. `priority_player` is push priority, not the balloon turn. | Reference mapped to stable ID. | Each capture. |
 | Scores, sets, `round_number`, `round_has_valid_contact` | **Existing / Implemented:** `int` or `bool` | Corresponding `MatchManager` values copied to the same-named `AIObservation` properties. | No. | Each capture. |
 | `round_end_reason`, `coin_toss_result` | **Existing:** `String` each | `MatchManager` fields. | No. | Event-driven. |
@@ -105,7 +107,7 @@ The source is `Arena/MatchManager`.
 | `may_act` | **Derived:** `bool` | At minimum require `match_state == ACTIVE` and `accepting_gameplay_input`; it is not a current combined field. | Yes. | Each decision. |
 | `may_touch_balloon` / legal action mask | **Proposed:** boolean or typed mask | Should be computed by an authoritative, read-only helper if required. Current checks are split between balloon arming/setup/cooldown and match turn validation. | Requires future query. | Each decision. |
 
-Relevant signals include `coin_toss_completed`, `round_started`, `balloon_turn_changed`, `score_changed`, `set_score_changed`, `round_ended`, `set_won`, `set_ended`, `downward_fault_replayed`, and `match_ended`. There is no `set_started` signal.
+Relevant signals include `coin_toss_completed`, `round_started`, `balloon_turn_changed`, `score_changed`, `set_score_changed`, `round_ended`, `set_won`, `set_ended`, `downward_fault_replayed`, and `match_ended`. When enabled, `AIController` responds to `balloon_turn_changed` by clearing stale submitted commands and transient intent; the following decision captures the new expected-player value. The signal does not transfer rule authority to the controller. There is no `set_started` signal.
 
 ## Arena and collision context
 

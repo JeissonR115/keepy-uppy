@@ -94,6 +94,30 @@ func recovery_bonus(opponent_estimate: AIOpponentEstimate = null) -> float:
 	return 0.0
 
 
+func navigation_hazard_cost(opponent_estimate: AIOpponentEstimate = null) -> float:
+	match play_style:
+		PlayStyle.DEFENSIVE:
+			return 1.5
+		PlayStyle.AGGRESSIVE:
+			return 0.35
+		PlayStyle.ADAPTIVE:
+			if _has_adaptive_history(opponent_estimate):
+				return clampf(1.0 + opponent_estimate.balloon_response_rate * 0.5, 0.5, 1.5)
+	return 0.9
+
+
+func route_anticipation_weight(opponent_estimate: AIOpponentEstimate = null) -> float:
+	match play_style:
+		PlayStyle.DEFENSIVE:
+			return 1.25
+		PlayStyle.AGGRESSIVE:
+			return 0.7
+		PlayStyle.ADAPTIVE:
+			if _has_adaptive_history(opponent_estimate):
+				return clampf(1.0 - opponent_estimate.balloon_response_rate * 0.25, 0.7, 1.25)
+	return 1.0
+
+
 func _has_adaptive_history(opponent_estimate: AIOpponentEstimate) -> bool:
 	return (
 		play_style == PlayStyle.ADAPTIVE

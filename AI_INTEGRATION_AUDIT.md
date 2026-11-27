@@ -7,6 +7,8 @@
 
 The audit below predates the implementation recorded in OpenSpec change `implement-hybrid-ai-opponent`. The current project has the P2-only heuristic controller, immutable observations, trajectory prediction, match-local opponent estimates, deterministic episode runner, and non-ML benchmark. It also has an optional, disabled-by-default loopback UDP telemetry sender and manually launched Python-standard-library read-only dashboard. The dashboard has no command path. Model training/inference and Windows release validation remain unimplemented; use the current action, data, architecture, dashboard, and roadmap specifications rather than treating older “Not present” findings below as current state.
 
+The subsequent `enhance-tactical-cpu-opponent` implementation adds geometry-derived arena navigation, deterministic route planning, route-progress recovery, route-aware intercept/reposition decisions, and read-only downward-risk inputs. This remains a heuristic policy; complete-match evaluation is recorded with that OpenSpec change and does not replace benchmark or episode records.
+
 ## Evidence labels
 
 - **Current:** verified in a source file, scene, or project setting in this workspace.

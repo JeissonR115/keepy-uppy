@@ -38,6 +38,7 @@ func _ready() -> void:
 	pause_menu.controls_requested.connect(_open_control_settings)
 	pause_menu.audio_settings_requested.connect(_open_pause_audio_settings)
 	pause_menu.player_count_requested.connect(_open_player_count_menu)
+	pause_menu.restart_requested.connect(_restart_current_match)
 	pause_menu.opened.connect(_on_pause_menu_opened)
 	pause_menu.closed.connect(_on_pause_menu_closed)
 	control_settings.returned_to_menu.connect(_on_control_settings_returned)
@@ -122,7 +123,14 @@ func _on_audio_settings_returned() -> void:
 
 func _open_player_count_menu() -> void:
 	player_count_suspended_by_pause = false
+	match_manager.abandon_match_for_menu()
+	var ai_controller: AIController = get_parent().get_node("AIController")
+	ai_controller.deactivate()
 	player_count_menu.open_menu()
+
+
+func _restart_current_match() -> void:
+	match_manager.restart_match()
 
 
 func _on_pause_menu_opened() -> void:

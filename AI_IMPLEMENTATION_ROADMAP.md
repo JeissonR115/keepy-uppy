@@ -25,6 +25,10 @@ The playable AI mode is Player 1 human versus Player 2 AI. Keep local two-player
 
 ## Cross-phase constraints
 
+### Tactical CPU navigation update (2026-11-26)
+
+The playable heuristic now extracts support surfaces and hazards from the four registered arenas, searches validated route edges, and translates the next route step into the existing typed player command. A bounded progress tracker invalidates stalled edges temporarily. Intercept candidates are ranked by route feasibility and estimated arrival time; off-turn recovery routes toward likely future recovery zones, with rival position and bounded match-local estimates used as costs. An immutable MatchManager risk snapshot informs downward-fault risk scoring. This remains a deterministic heuristic: it does not add model training, inference, or a claim of competitive superiority. See the `enhance-tactical-cpu-opponent` OpenSpec change for tests and remaining evaluation status.
+
 - `PlayerController` stays the sole movement/physics executor; `BalloonController` and `MatchManager` stay authoritative for contacts, turns, faults, scoring, and sets.
 - The game remains playable offline. A missing model, worker, dashboard, or Internet connection cannot prevent opening or playing local two-player.
 - No external response may block `_physics_process()`. Reject malformed, stale, wrong-session, or out-of-range commands; never replay one-shot jump/dash edges.

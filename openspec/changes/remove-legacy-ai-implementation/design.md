@@ -64,3 +64,7 @@ Delete the AI-only design/training guides, bridge protocol, CPU navigation data 
 5. Run Godot 4.7 project import/headless load and focused gameplay tests. Exercise both players' movement, jump, dash, balloon contact, turn, serve, score, and match flow; record any manual checks that cannot be automated.
 
 There is no save-data or user-configuration migration required: the Python policy settings are per-user optional configuration, and the normal project configuration has no AI autoload. Rollback, if needed, is a source-control revert of this removal change.
+# Scope reconciliation (2026-11-26)
+
+The CPU-removal decisions below are superseded by `enhance-tactical-cpu-opponent`; they are retained as historical rationale for completed cleanup only. Do not apply them to current runtime code or remove the heuristic opponent. This change's remaining open work is local two-player acceptance and reference verification, with CPU-related results interpreted in light of the active tactical-opponent change.
+

@@ -10,13 +10,17 @@ const JUMP_TARGET_HEIGHT := 18.0
 const JUMP_TARGET_PRIORITY_BONUS := 20.0
 const DASH_TARGET_DISTANCE := 48.0
 const HORIZONTAL_DEAD_ZONE := 4.0
+const REPEATED_DOWNWARD_FAULT_RISK_COST := 8.0
 
 
 static func evaluate(
 	observation: AIObservation,
 	prediction: AITrajectoryPrediction,
 	configuration: AIConfiguration = null,
-	opponent_estimate: AIOpponentEstimate = null
+	opponent_estimate: AIOpponentEstimate = null,
+	navigation_map: AINavigationMap = null,
+	invalid_edge_ids: Dictionary = {},
+	downward_risk: AIDownwardRiskSnapshot = null
 ) -> AIDecision:
 	if observation == null:
 		push_error("Cannot evaluate AI actions without a current observation.")
@@ -75,6 +79,36 @@ static func evaluate(
 		))
 
 	if not contact_constraint.is_empty():
+		var recovery_route: Dictionary = {}
+		if contact_constraint == "opponent_has_turn" and navigation_map != null:
+			var reposition := _select_future_recovery(
+				observation,
+				prediction,
+				active_configuration,
+				opponent_estimate,
+				navigation_map,
+				invalid_edge_ids,
+				downward_risk
+			)
+			if reposition.reachable:
+				var recovery_target: Vector2 = reposition.target
+				var recovery_action: AIAction = candidates[1]
+				recovery_action = AIAction.new(
+					AIAction.Intent.RECOVER,
+					recovery_action.score,
+					"route_aware_future_recovery_position",
+					true,
+					_horizontal_axis(recovery_target.x - player_position.x)
+				)
+				candidates[1] = recovery_action
+				recovery_route = reposition.route
+			else:
+				candidates[1] = AIAction.new(
+					AIAction.Intent.RECOVER,
+					0.0,
+					"no_safe_reposition_route",
+					true
+				)
 		for intent: AIAction.Intent in [
 			AIAction.Intent.INTERCEPT,
 			AIAction.Intent.RETURN,
@@ -82,26 +116,51 @@ static func evaluate(
 			AIAction.Intent.DASH_INTERCEPT,
 		]:
 			candidates.append(_ineligible_action(intent, contact_constraint))
-		return AIDecision.new(_select_best(candidates), candidates)
+		var constrained_decision := AIDecision.new(_select_best(candidates), candidates)
+		if not recovery_route.is_empty():
+			constrained_decision.set_navigation_route(recovery_route)
+		return constrained_decision
 
-	var intercept_target := _select_intercept_target(
+	var intercept_selection := _select_intercept_target(
 		observation,
 		prediction,
-		active_configuration
+		active_configuration,
+		navigation_map,
+		invalid_edge_ids,
+		opponent_estimate
 	)
+	var intercept_target: Vector2 = intercept_selection.target
+	var navigation_route: Dictionary = intercept_selection.route
+	if navigation_map != null and not bool(intercept_selection.reachable):
+		for intent: AIAction.Intent in [
+			AIAction.Intent.INTERCEPT,
+			AIAction.Intent.RETURN,
+			AIAction.Intent.JUMP_INTERCEPT,
+			AIAction.Intent.DASH_INTERCEPT,
+		]:
+			candidates.append(_ineligible_action(intent, "no_safe_intercept_route"))
+		var no_route_decision := AIDecision.new(_select_best(candidates), candidates)
+		no_route_decision.set_navigation_route({"reachable": false, "reason": "no_safe_intercept_route"})
+		return no_route_decision
 	var target_distance := player_position.distance_to(intercept_target)
-	var approach_score := maxf(0.0, INTERCEPT_BASE_SCORE - target_distance)
+	var downward_risk_cost := (
+		REPEATED_DOWNWARD_FAULT_RISK_COST
+		if downward_risk != null and downward_risk.prior_consecutive_fault_count > 0
+		else 0.0
+	)
+	var approach_score := maxf(0.0, INTERCEPT_BASE_SCORE - target_distance - downward_risk_cost)
 	var horizontal_axis := _horizontal_axis(intercept_target.x - player_position.x)
 	candidates.append(AIAction.new(
 		AIAction.Intent.INTERCEPT,
 		approach_score,
-		"approach_nearest_predicted_balloon_point",
+		"repeated_downward_fault_risk_estimate" if downward_risk_cost > 0.0 else "approach_lowest_cost_reachable_balloon_point",
 		true,
 		horizontal_axis
 	))
 	candidates.append(AIAction.new(
 		AIAction.Intent.RETURN,
 		approach_score
+		- downward_risk_cost
 		+ (
 			active_configuration.return_descent_bonus()
 			if observation.balloon_velocity.y > 0.0
@@ -125,6 +184,7 @@ static func evaluate(
 			maxf(
 				0.0,
 				approach_score
+				- downward_risk_cost
 				+ jump_target_bonus
 				- active_configuration.resource_action_cost(opponent_estimate)
 			),
@@ -144,6 +204,7 @@ static func evaluate(
 		var dash_score := maxf(
 			0.0,
 			approach_score
+			- downward_risk_cost
 			- active_configuration.resource_action_cost(opponent_estimate)
 			+ minf(target_distance * 0.05, 15.0)
 		)
@@ -161,7 +222,9 @@ static func evaluate(
 	else:
 		candidates.append(_ineligible_action(AIAction.Intent.DASH_INTERCEPT, dash_constraint))
 
-	return AIDecision.new(_select_best(candidates), candidates)
+	var decision := AIDecision.new(_select_best(candidates), candidates)
+	decision.set_navigation_route(navigation_route)
+	return decision
 
 
 static func _gameplay_input_constraint(observation: AIObservation) -> String:
@@ -231,31 +294,148 @@ static func _dash_constraint(observation: AIObservation, target_distance: float)
 static func _select_intercept_target(
 	observation: AIObservation,
 	prediction: AITrajectoryPrediction,
-	configuration: AIConfiguration
-) -> Vector2:
+	configuration: AIConfiguration,
+	navigation_map: AINavigationMap = null,
+	invalid_edge_ids: Dictionary = {},
+	opponent_estimate: AIOpponentEstimate = null
+) -> Dictionary:
 	var positions := prediction.positions
 	var sample_times := prediction.sample_times
 	var best_position := positions[1]
 	var best_cost := INF
+	var best_route: Dictionary = {}
+	var best_reachable := false
 	for sample_index in range(1, positions.size()):
-		var distance := _controlled_player_position(observation).distance_to(
-			positions[sample_index]
-		)
+		var route_cost: float
+		var route: Dictionary = {}
+		var reachable := true
+		if navigation_map != null:
+			route = AINavigationPlanner.plan(
+				navigation_map,
+				_controlled_player_position(observation),
+				positions[sample_index],
+				{
+					"speed_multiplier": observation.arena_player_speed_multiplier,
+					"dash_available": _controlled_player_dash_available(observation),
+					"climb_stamina": _controlled_player_climb_stamina(observation),
+					"movement_state": _controlled_player_movement_state(observation),
+					"hazards": navigation_map.hazards,
+					"hazard_penalty": configuration.navigation_hazard_cost(opponent_estimate),
+					"invalid_edge_ids": invalid_edge_ids,
+				}
+			)
+		reachable = navigation_map == null or bool(route.get("reachable", false))
+		if not reachable:
+			continue
+		if navigation_map != null:
+			route_cost = float(route.cost_seconds)
+			# A stationary first serve has no moving-contact deadline. It remains
+			# available until the controlled player reaches the serve position.
+			if (
+				prediction.status != AITrajectoryPrediction.Status.STATIONARY
+				and sample_index < sample_times.size()
+				and route_cost > sample_times[sample_index] + 0.12
+			):
+				continue
+		else:
+			route_cost = _controlled_player_position(observation).distance_to(positions[sample_index])
 		var time_cost := (
 			sample_times[sample_index] * configuration.target_time_cost()
+			* configuration.route_anticipation_weight(opponent_estimate)
 			if sample_index < sample_times.size()
 			else 0.0
 		)
-		var total_cost := distance + time_cost
+		var total_cost := route_cost + time_cost
 		if total_cost < best_cost:
 			best_cost = total_cost
 			best_position = positions[sample_index]
+			best_route = route
+			best_reachable = true
 	best_position.x = clampf(
 		best_position.x,
 		observation.arena_playable_bounds.position.x + observation.arena_safe_margin.x,
 		observation.arena_playable_bounds.end.x - observation.arena_safe_margin.x
 	)
-	return best_position
+	return {"target": best_position, "route": best_route, "reachable": best_reachable}
+
+
+static func _select_future_recovery(
+	observation: AIObservation,
+	prediction: AITrajectoryPrediction,
+	configuration: AIConfiguration,
+	opponent_estimate: AIOpponentEstimate,
+	navigation_map: AINavigationMap,
+	invalid_edge_ids: Dictionary,
+	downward_risk: AIDownwardRiskSnapshot
+) -> Dictionary:
+	if prediction == null or prediction.status != AITrajectoryPrediction.Status.COMPLETE:
+		return {"reachable": false}
+	var start := _controlled_player_position(observation)
+	var rival_position := (
+		observation.player_1_position
+		if observation.controlled_player_id == PlayerActionCatalog.PLAYER_TWO_PREFIX
+		else observation.player_2_position
+	)
+	var best_cost := INF
+	var best_target := Vector2.ZERO
+	var best_route: Dictionary = {}
+	for sample_index in range(1, prediction.positions.size()):
+		var sample := prediction.positions[sample_index]
+		for surface in navigation_map.surfaces:
+			var target := Vector2(clampf(sample.x, surface.left, surface.right), surface.top)
+			var route := AINavigationPlanner.plan(
+				navigation_map,
+				start,
+				target,
+				{
+					"speed_multiplier": observation.arena_player_speed_multiplier,
+					"dash_available": _controlled_player_dash_available(observation),
+					"climb_stamina": _controlled_player_climb_stamina(observation),
+					"movement_state": _controlled_player_movement_state(observation),
+					"hazards": navigation_map.hazards,
+					"hazard_penalty": configuration.navigation_hazard_cost(opponent_estimate),
+					"invalid_edge_ids": invalid_edge_ids,
+				}
+			)
+			if not route.reachable:
+				continue
+			var rival_distance := target.distance_to(rival_position)
+			var rival_cost := maxf(36.0 - rival_distance, 0.0) * 0.015
+			var observed_tendency_cost := 0.0
+			var has_adaptive_history := (
+				configuration.play_style == AIConfiguration.PlayStyle.ADAPTIVE
+				and opponent_estimate != null
+				and opponent_estimate.sample_count >= AIConfiguration.ADAPTIVE_MINIMUM_SAMPLES
+			)
+			if has_adaptive_history:
+				if target.x < observation.arena_playable_bounds.get_center().x:
+					observed_tendency_cost = opponent_estimate.position_left_rate * 0.4
+				else:
+					observed_tendency_cost = opponent_estimate.position_right_rate * 0.4
+			var anticipation_cost := (
+				prediction.sample_times[sample_index] * configuration.target_time_cost()
+				* configuration.route_anticipation_weight(opponent_estimate) * 0.02
+				if sample_index < prediction.sample_times.size()
+				else 0.0
+			)
+			var recovery_proximity_cost := target.distance_to(sample) / maxf(
+				PlayerMovementConstants.MAX_RUN * maxf(observation.arena_player_speed_multiplier, 0.1),
+				1.0
+			)
+			if downward_risk != null and downward_risk.controlled_player_warning_active:
+				anticipation_cost += maxf(32.0 - target.distance_to(sample), 0.0) * 0.02
+			var cost := (
+				float(route.cost_seconds)
+				+ recovery_proximity_cost
+				+ rival_cost
+				+ observed_tendency_cost
+				+ anticipation_cost
+			)
+			if cost < best_cost:
+				best_cost = cost
+				best_target = target
+				best_route = route
+	return {"reachable": best_cost < INF, "target": best_target, "route": best_route, "cost": best_cost}
 
 
 static func _horizontal_axis(offset: float) -> float:
@@ -353,6 +533,22 @@ static func _controlled_player_dash_cooldown(observation: AIObservation) -> floa
 		observation.player_1_dash_cooldown_timer
 		if observation.controlled_player_id == PlayerActionCatalog.PLAYER_ONE_PREFIX
 		else observation.player_2_dash_cooldown_timer
+	)
+
+
+static func _controlled_player_climb_stamina(observation: AIObservation) -> float:
+	return (
+		observation.player_1_climb_stamina
+		if observation.controlled_player_id == PlayerActionCatalog.PLAYER_ONE_PREFIX
+		else observation.player_2_climb_stamina
+	)
+
+
+static func _controlled_player_movement_state(observation: AIObservation) -> String:
+	return (
+		observation.player_1_movement_state
+		if observation.controlled_player_id == PlayerActionCatalog.PLAYER_ONE_PREFIX
+		else observation.player_2_movement_state
 	)
 
 

@@ -105,6 +105,19 @@ func restart_match_with_seed(seed: int) -> bool:
 	return true
 
 
+func abandon_match_for_menu() -> void:
+	setup_generation += 1
+	match_state = MatchState.SETTING_UP
+	accepting_gameplay_input = false
+	opening_presentation_pending = false
+	_clear_downward_warning()
+	pending_normal_hits.clear()
+	pending_dash_rescues.clear()
+	pending_expected_player = null
+	pending_player_bumps.clear()
+	player_bump_flush_scheduled = false
+
+
 func set_match_mode(mode: MatchMode) -> bool:
 	if match_state == MatchState.ACTIVE or match_state == MatchState.ROUND_OVER:
 		push_error("Match mode cannot change during active or resolving play.")
@@ -238,6 +251,22 @@ func _clear_pending_contacts() -> void:
 func _clear_downward_warning(restore_visual: bool = true) -> void:
 	downward_warning_player = null
 	balloon.clear_downward_warning(restore_visual)
+
+
+func get_ai_downward_risk_snapshot(controlled_player: CharacterBody2D) -> AIDownwardRiskSnapshot:
+	if not is_instance_valid(controlled_player):
+		return AIDownwardRiskSnapshot.new(false, 0)
+	var warning_active := (
+		is_instance_valid(balloon)
+		and balloon.is_downward_warning_active()
+		and downward_warning_player == controlled_player
+	)
+	var prior_fault_count := (
+		consecutive_downward_fault_count
+		if consecutive_downward_fault_player == controlled_player
+		else 0
+	)
+	return AIDownwardRiskSnapshot.new(warning_active, prior_fault_count)
 
 
 func _resolve_fault(faulting_player: CharacterBody2D) -> void:

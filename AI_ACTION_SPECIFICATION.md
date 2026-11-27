@@ -68,6 +68,12 @@ Movement and jump can be combined; directional input also determines a dash vect
 
 ## Strategic goals are not physical actions
 
+## Navigation route semantics
+
+`AINavigationPlanner.plan()` performs deterministic lowest-cost search over arena surface IDs and only follows transitions marked as validated. It rejects disconnected targets, unsupported action kinds, dash transitions when dash is unavailable, and climb transitions whose stamina requirement exceeds the observation's current value. Edge cost uses the arena-adjusted run speed, transition distance, movement type, resource constraints, and an optional hazard penalty. Equal-cost queue entries and outgoing edges use stable ID ordering. For off-turn recovery, the evaluator combines route travel time with the candidate support point's estimated distance from future balloon samples, expressed using the controller's current run-speed constant. Rival distance and bounded opponent tendencies are additional costs only; they do not choose an unreachable target or enable contact. The geometry builder creates touching walk links and conservative jump, one-way drop, and climb candidates from overlapping support regions and controller capability bounds. Representative generated transitions and all command types are exercised through `PlayerController`; a candidate edge is not a guarantee of success in every dynamic state, and stalled edges are temporarily invalidated. Dash and wall-jump remain command types but are not inferred as arena graph edges. A stationary first serve has no moving-contact deadline, so the CPU can route to a nearby serve point even when the balloon has no predicted travel time.
+
+`command_for_transition()` maps a chosen route step to `PlayerInputCommand`: walk uses the horizontal axis, jump/wall-jump add a jump hold and press edge, climb holds grab and supplies vertical intent, drop combines jump with down, and dash uses a one-shot dash edge plus direction. The shared input source replaces the prior command on submission and is reset on round/source boundaries, so route intent cannot preserve stale one-shot edges. Planning returns estimates only; the controller and physics own resulting position, velocity, collision, and contact.
+
 The following are policy goals, not controller methods or Input Map actions:
 
 - **Receive/intercept:** estimate a safe position to meet the balloon when P2 is the expected toucher.
@@ -76,7 +82,7 @@ The following are policy goals, not controller methods or Input Map actions:
 - **Wait:** remain out of the opponent's likely contact path and avoid issuing an out-of-turn hit.
 - **Adapt:** adjust policy weights from bounded estimates of observed rival movement, positioning, jump, dash, and response behavior. These are recent match-local statistics, not a trained model.
 
-`AIUtilityEvaluator` scores receive/intercept, return, recovery, wait, and eligible jump/dash candidates for the side named by the observation. Match mode, gameplay input, expected toucher, balloon contact arming, and prediction status are hard filters before contact actions are scored. A stationary prediction is usable for the controlled side's own first serve; if a target is elevated, a jump-intercept receives priority. On the other player's turn, recovery moves the controlled side toward a safe edge away from the balloon. Uncertain trajectories suppress deliberate contact and leave recovery/wait available.
+`AIUtilityEvaluator` scores receive/intercept, return, recovery, wait, and eligible jump/dash candidates for the side named by the observation. Match mode, gameplay input, expected toucher, balloon contact arming, and prediction status are hard filters before contact actions are scored. A stationary prediction is usable for the controlled side's own first serve; if a target is elevated, a jump-intercept receives priority. On the other player's turn, recovery route-searches reachable positions under likely future balloon samples. Rival proximity and bounded current-match estimates affect route cost only; the policy emits movement/recovery intent and does not seek out-of-turn contact. Uncertain trajectories suppress deliberate contact and leave recovery/wait available.
 
 `AIConfiguration` offers easy, normal, hard, and expert difficulty plus defensive, balanced, aggressive, and adaptive styles. Difficulty changes prediction-time and resource-use weights; styles change recovery preference, resource cost, and return priority. Adaptive uses the balanced baseline until at least eight current-match observations are available, then adjusts selected priorities using bounded rival estimates. None of these settings changes movement or balloon physics. The menu currently uses the normal/balanced defaults.
 
@@ -84,15 +90,15 @@ The following are policy goals, not controller methods or Input Map actions:
 
 - **Current authority:** `MatchManager.match_state`, `accepting_gameplay_input`, and `expected_balloon_player` govern match state/input/turn. `BalloonController` separately checks contact arming, setup overlap, cooldown, and contact type.
 - **Current limitation:** there is no public legal-action mask or `can_touch_balloon` query. Geometric range and predicted contact time are estimates only.
-- **Implemented policy behavior:** emit wait when the match is not `ACTIVE`, gameplay input is unavailable, or the mode is not human-versus-AI; attempt deliberate contact only when P2 is expected to touch and the predictor yields an actionable estimate. On P1's turn, use a retreat/recovery intent rather than a contact action.
+- **Implemented policy behavior:** emit wait when the match is not `ACTIVE`, gameplay input is unavailable, or the mode is not human-versus-AI; attempt deliberate contact only when P2 is expected to touch and the predictor yields an actionable estimate. On P1's turn, route toward a likely future recovery position without issuing deliberate contact intent.
 - **Reference harness:** the same utility constraints are evaluated against the configured P1 or P2 identity. Defensive, aggressive, and balanced profiles set utility priorities; variable deterministically selects one of those priorities from the episode seed at round boundaries. The runner records both players' observations and commands through their normal input readers.
 - **Authoritative fallback:** existing match code still resolves any physical contact and fault. The AI cannot declare its own turn, change expected toucher, score, award a set, or suppress a contact.
 - **Future API:** if exact pre-action validity is needed, add a read-only action mask from the authoritative match/balloon owners and test it against their current rules. Do not copy private cooldown/setup dictionaries into the policy.
 
 ## Reset and command timing
 
-- Reset pending `jump_pressed`/`dash_pressed` edges and tactical intent at `round_started` and at a new match.
-- **Implemented:** `PlayerController.reset_for_round()` clears the selected source's axes, held actions, and pending edges; source replacement clears the old and new providers. Tests cover round reset, match restart, source switching, and the controller's jump-until-release gate. No separate strategic plan or asynchronous source timeout exists yet; their owners must clear state at these same boundaries when introduced.
+- Reset pending `jump_pressed`/`dash_pressed` edges and tactical intent at `round_started` and whenever `MatchManager.balloon_turn_changed` updates the expected player.
+- **Implemented:** `PlayerController.reset_for_round()` clears the selected source's axes, held actions, and pending edges; source replacement clears the old and new providers. When enabled, `AIController` immediately clears its submitted command and transient decision/navigation state on `balloon_turn_changed`, then evaluates the new authoritative turn on its next normal decision. This reset does not write match or physics state. Tests cover round reset, match restart, source switching, the controller's jump-until-release gate, and accepted-contact turn transitions. No separate strategic plan or asynchronous source timeout exists yet; their owners must clear state at these same boundaries when introduced.
 - **Implemented memory boundary:** a new match (`coin_toss_completed`) and `AIController.activate()` start with empty memory; bounded estimates are retained across rounds and sets, and memory is cleared on deactivation or `match_ended`. No history is persisted.
 - `AIController` samples game state on the physics boundary at 20 decisions/second. This cadence is implemented but has not been profiled on target Windows/Linux builds.
 - Continuous axes may persist between decisions. One-frame edges may not persist or be replayed after an external timeout/reconnect.
@@ -104,9 +110,19 @@ The following are policy goals, not controller methods or Input Map actions:
 - `test_player_command_controls.gd` verifies that P2 commands drive real movement, jump, dash, and climb through `PlayerController`, including combined movement/jump and normal neutral deceleration; it also verifies that P1 remains keyboard-controlled and responds to a remapped key in human-versus-AI mode.
 - `test_ai_trajectory_predictor.gd` verifies sampled free-flight projections on all registered arenas, collision uncertainty, a labeled trampoline rebound estimate, and re-prediction after a live contact without predictor-side gameplay mutation.
 - `test_ai_utility_evaluator.gd` verifies candidate scores/reasons, hard input/turn/serve filters, difficulty/style priorities, uncertain-intercept recovery, jump/dash commands, and deterministic ties.
+- `test_ai_navigation_progress.gd` verifies a stalled edge is invalidated and the planner chooses an alternate route; the utility test verifies uncertain/unavailable recovery uses neutral fallback and unavailable resources do not emit a dash command.
+- `test_ai_observation.gd` verifies stable player IDs and authoritative turn values in snapshots; `test_ai_turn_transition.gd` verifies that an accepted contact clears stale command edges and the next decision observes the new turn.
 - `test_local_two_player_menu.gd` verifies local mode remains the default and the AI option attaches only a P2 command source.
 - `test_ai_match.gd` verifies an offline AI serve, valid contact, and completed match with authoritative outcome resolution.
 - `test_ai_reference_opponent.gd` verifies the four reference profiles, seeded variation, P1/P2 harness ownership, turn-safe actions, complete authoritative records, and same-seed command reproducibility.
+
+Focused identity and turn-transition checks (Godot 4.7.2):
+
+```sh
+godot --headless --path . --script res://tests/test_ai_observation.gd
+godot --headless --path . --script res://tests/test_ai_utility_evaluator.gd
+godot --headless --path . --script res://tests/test_ai_turn_transition.gd
+```
 
 ## Acceptance checks
 

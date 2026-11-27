@@ -76,31 +76,23 @@ func _run_test() -> void:
 	await process_frame
 	Input.action_release("player_1_jump")
 	if not _expect(
-		player_count_menu.visible and paused
-		and manager.match_state == manager.MatchState.COMPLETE
-		and manager.player_1_score == 3 and manager.player_2_score == 1
-		and manager.player_1_sets == 2 and manager.player_2_sets == 1
-		and manager.round_number == 27,
-		"Confirmed restart did not open player selection before resetting the match."
+		not player_count_menu.visible and not paused
+		and manager.match_state == manager.MatchState.SETTING_UP
+		and manager.player_1_score == 0 and manager.player_2_score == 0
+		and manager.player_1_sets == 0 and manager.player_2_sets == 0
+		and manager.round_number == 1 and manager.match_winner == null,
+		"Confirmed restart did not reset the current match in place."
 	):
 		return
-	_press_key(player_count_menu.keyboard_navigator, KEY_F)
-	if not _expect(
-		player_count_menu.visible and player_count_menu.showing_levels and paused,
-		"Confirming local two-player play did not open arena selection."
-	):
-		return
-	_press_key(player_count_menu.keyboard_navigator, KEY_F)
 	await process_frame
 	await physics_frame
 	await physics_frame
 	if not _expect(
-		not player_count_menu.visible
-		and manager.match_state == manager.MatchState.ACTIVE
+		manager.match_state == manager.MatchState.ACTIVE
 		and manager.player_1_score == 0 and manager.player_2_score == 0
 		and manager.player_1_sets == 0 and manager.player_2_sets == 0
 		and manager.round_number == 1 and manager.match_winner == null,
-		"Selecting an arena did not reset the local match to a fresh opening state."
+		"Restarting in place did not reset the local match to a fresh opening state."
 	):
 		return
 	var saved_binding: InputEventKey = settings_manager.get_binding_event("player_1_left")
@@ -115,7 +107,7 @@ func _run_test() -> void:
 	if not _expect(not paused and not pause_menu.visible, "Confirmed restart left the menu or game paused."):
 		return
 
-	print("Restart confirmation, local match selection, full match reset, and saved-control retention verified.")
+	print("Restart confirmation, in-place full match reset, and saved-control retention verified.")
 	_remove_test_file()
 	quit()
 

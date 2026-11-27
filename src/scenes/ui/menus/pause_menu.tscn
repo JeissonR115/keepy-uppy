@@ -21,9 +21,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -90.0
-offset_top = -61.0
+offset_top = -71.0
 offset_right = 90.0
-offset_bottom = 61.0
+offset_bottom = 71.0
 
 [node name="Content" type="VBoxContainer" parent="PausePanel" unique_id=1425131962]
 layout_mode = 2
@@ -50,6 +50,12 @@ custom_minimum_size = Vector2(132, 18)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
 text = "  RESTART"
+
+[node name="ReturnToMenuButton" type="Button" parent="PausePanel/Content/Options"]
+custom_minimum_size = Vector2(132, 18)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "  RETURN TO MENU"
 
 [node name="ControlsButton" type="Button" parent="PausePanel/Content/Options" unique_id=919319706]
 custom_minimum_size = Vector2(132, 18)
