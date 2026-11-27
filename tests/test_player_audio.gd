@@ -102,7 +102,8 @@ func _run_test() -> void:
 		return
 	player._update_footsteps(0.01)
 	if not _expect(
-		_positional_sound_count() == before_step + 1 and is_zero_approx(player.step_distance),
+		_positional_sound_count() == before_step + 1
+		and is_zero_approx(player.presentation.step_distance),
 		"A footstep did not play and reset its accumulator at 14 pixels."
 	):
 		return

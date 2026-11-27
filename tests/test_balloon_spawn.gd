@@ -28,7 +28,15 @@ func _run_test() -> void:
 	)
 	two_players_button.pressed.emit()
 	main_scene.get_node("PlayerCountMenu")._select_level("classic")
-	await process_frame
+	for _frame in range(6):
+		if manager.match_state == MatchManager.MatchState.ACTIVE:
+			break
+		await physics_frame
+	if not _expect(
+		manager.match_state == MatchManager.MatchState.ACTIVE,
+		"Match setup did not finish before checking server spawn positions."
+	):
+		return
 
 	var player_1: CharacterBody2D = arena.get_node("Player1")
 	var player_2: CharacterBody2D = arena.get_node("Player2")
@@ -47,9 +55,17 @@ func _run_test() -> void:
 		return
 
 	manager._resolve_fault(player_2)
-	await create_timer(0.08).timeout
+	for _frame in range(20):
+		if (
+			manager.match_state == MatchManager.MatchState.ACTIVE
+			and manager.round_number == 2
+		):
+			break
+		await physics_frame
 	if not _expect(
-		manager.round_server == player_1
+		manager.match_state == MatchManager.MatchState.ACTIVE
+		and manager.round_number == 2
+		and manager.round_server == player_1
 		and manager.next_server == player_1
 		and is_equal_approx(balloon.global_position.x, manager.player_1_spawn_position.x)
 		and is_equal_approx(

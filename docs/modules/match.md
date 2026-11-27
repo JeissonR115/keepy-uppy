@@ -24,6 +24,8 @@
 ## Componentes principales
 
 - Estados `ACTIVE`, `ROUND_OVER`, `COMPLETE`.
+- `MatchMode` conserva `LOCAL_TWO_PLAYER` por defecto. El menú permite elegir `HUMAN_VS_AI`; en ese modo, `AIController` proporciona comandos a P2 y P1 conserva sus controles humanos.
+- En modo humano-vs-IA, solo el jugador 2 puede seleccionar una fuente de comandos no-teclado. El jugador 1 conserva sus controles de teclado remapeables; volver al modo local restaura el teclado de P2.
 - `expected_balloon_player`, `last_valid_toucher`, `round_server` y `next_server` representan turnos y saque.
 - `priority_player` se usa para la fuerza de empujones entre jugadores; no determina quién debe tocar el globo.
 - Señales principales: `balloon_turn_changed`, `score_changed`, `round_ended`, `set_won`, `set_ended`, `match_ended`, `downward_fault_replayed` y `priority_changed`.
@@ -39,6 +41,6 @@ Valores exportados en `match_manager.gd`: `target_score` (5 puntos), `sets_to_wi
 
 ## Flujo de ejecución
 
-La partida comienza al instanciar la arena. El menú inicial pausa la escena hasta seleccionar la partida local de dos jugadores y una arena. Durante juego, el gestor resuelve contactos cada frame de proceso. Al terminar un punto reinicia el saque; al ganar el último set, la interfaz muestra ganador y espera confirmación para volver al menú local.
+La partida comienza al instanciar la arena. El menú inicial pausa la escena hasta seleccionar dos jugadores locales o jugar contra la IA y elegir una arena. Durante juego, el gestor resuelve contactos cada frame de proceso. Al terminar un punto reinicia el saque; al ganar el último set, la interfaz muestra ganador y espera confirmación para volver al menú.
 
 Más información: [Globo](balloon.md) · [Interfaz](ui.md) · [Arena](levels.md).

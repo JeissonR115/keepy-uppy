@@ -28,6 +28,16 @@ func _run_test() -> void:
 	two_players_button.pressed.emit()
 	main_scene.get_node("PlayerCountMenu")._select_level("classic")
 	var balloon: BalloonController = main_scene.get_node("Arena/Balloon")
+	var match_manager: MatchManager = main_scene.get_node("Arena/MatchManager")
+	for _frame in range(6):
+		if match_manager.match_state == MatchManager.MatchState.ACTIVE:
+			break
+		await physics_frame
+	if not _expect(
+		match_manager.match_state == MatchManager.MatchState.ACTIVE,
+		"Match setup did not finish before preparing balloon audio contacts."
+	):
+		return
 	var player: PlayerController = main_scene.get_node("Arena/Player1")
 	var manager: Node = root.get_node("AudioManager")
 
@@ -70,6 +80,7 @@ func _run_test() -> void:
 
 	var ground: Node = main_scene.get_node("Arena/MapRoot/ClassicArenaGeometry/ScoringFloorTiles")
 	var sounds_before_burst := _positional_sound_count()
+	balloon.scoring_ground_contact_from_above = true
 	balloon._on_body_entered(ground)
 	balloon._on_body_entered(ground)
 	if not _expect(

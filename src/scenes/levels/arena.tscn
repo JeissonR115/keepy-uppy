@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="PackedScene" path="res://src/models/player/player_placeholder.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://src/models/balloon/balloon_placeholder.tscn" id="2_balloon"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://src/scenes/levels/arena_camera.gd" id="6_arena_camera"]
 [ext_resource type="Shader" path="res://src/scenes/levels/world_screen_effect.gdshader" id="7_screen_effect"]
 [ext_resource type="Resource" path="res://src/models/player/player_visual_profile_p2.tres" id="8_player_2_profile"]
+[ext_resource type="Script" path="res://src/models/ai/ai_controller.gd" id="9_ai_controller"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_world_screen_effect"]
 shader = ExtResource("7_screen_effect")
@@ -43,3 +44,7 @@ start_match_on_ready = false
 
 [node name="LevelManager" type="Node" parent="."]
 script = ExtResource("5_level_manager")
+
+[node name="AIController" type="Node" parent="."]
+process_mode = 1
+script = ExtResource("9_ai_controller")

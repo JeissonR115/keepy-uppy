@@ -93,7 +93,7 @@ func _run_test() -> void:
 	if not _expect(ground_touch_count == 1, "Ground contact was not reported exactly once in the round."):
 		return
 
-	balloon.reset_round(Vector2(160, 80))
+	balloon.reset_round(Vector2(100, 80))
 	for _frame in range(90):
 		await physics_frame
 	if not _expect(ground_touch_count == 2, "Ground contact was not re-armed for the next round."):
@@ -111,9 +111,12 @@ func _run_test() -> void:
 	):
 		return
 
-	balloon.reset_round(Vector2(40, 90))
-	player_1.global_position = Vector2(40, 106)
+	player_1.global_position = Vector2(80, 106)
 	player_1.velocity = Vector2.ZERO
+	balloon.reset_round(Vector2(40, 90))
+	await physics_frame
+	balloon.arm_for_serve()
+	player_1.global_position = Vector2(40, 106)
 	match_manager.set_next_server(player_1)
 	for _frame in range(5):
 		await physics_frame
@@ -138,7 +141,11 @@ func _run_test() -> void:
 	balloon._on_player_contact_area_body_entered(player_1)
 	if not _expect(player_hit_count == 2, "A valid contact was still rejected after the interval elapsed."):
 		return
+	player_1.global_position = Vector2(80, 106)
+	player_1.velocity = Vector2.ZERO
 	balloon.reset_round(Vector2(40, 90))
+	await physics_frame
+	balloon.arm_for_serve()
 	player_1.global_position = Vector2(40, 106)
 	player_1.velocity = Vector2(0, -200)
 	match_manager.set_next_server(player_1)

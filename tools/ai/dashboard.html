@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keepy Uppy AI Monitor</title>
+  <style>
+    :root { color-scheme: dark; font: 14px/1.45 system-ui, sans-serif; background: #10151b; color: #e6edf3; }
+    body { margin: 0 auto; max-width: 1280px; padding: 20px; }
+    h1, h2 { margin: 0 0 12px; }
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1rem; color: #9dc7ed; }
+    .top, .grid { display: grid; gap: 12px; }
+    .top { grid-template-columns: 1fr auto; align-items: center; margin-bottom: 14px; }
+    .grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    section { background: #19212a; border: 1px solid #2d3946; border-radius: 8px; padding: 14px; min-width: 0; }
+    .status { padding: 5px 9px; border-radius: 16px; background: #39434e; }
+    .connected { background: #14532d; } .stale, .disconnected { background: #713f12; }
+    dl { display: grid; grid-template-columns: minmax(110px, .7fr) 1fr; gap: 5px 12px; margin: 0; }
+    dt { color: #aab8c5; } dd { margin: 0; overflow-wrap: anywhere; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; padding: 5px; border-bottom: 1px solid #2d3946; vertical-align: top; }
+    th { color: #aab8c5; }
+    canvas { width: 100%; height: 190px; background: #0e1419; border-radius: 4px; }
+    ol { max-height: 180px; overflow: auto; margin: 0; padding-left: 22px; }
+    .muted { color: #aab8c5; } .error { color: #ffb4a9; }
+    @media (max-width: 600px) { body { padding: 12px; } .top { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div><h1>Keepy Uppy AI Monitor</h1><span id="meta" class="muted">Waiting for telemetry</span></div>
+    <strong id="connection" class="status disconnected">disconnected</strong>
+  </header>
+  <main class="grid">
+    <section>
+      <h2>Live arena · engine state</h2>
+      <canvas id="arena" width="640" height="300" aria-label="Player and balloon positions"></canvas>
+      <dl id="match"></dl>
+    </section>
+    <section>
+      <h2>AI decision · heuristic policy</h2>
+      <dl id="policy"></dl>
+      <h2 style="margin-top:14px">Evaluated candidates</h2>
+      <div id="candidates" class="muted">Unavailable</div>
+    </section>
+    <section>
+      <h2>Trajectory · derived estimate</h2>
+      <dl id="prediction"></dl>
+      <h2 style="margin-top:14px">Rival behavior · bounded estimate</h2>
+      <dl id="rival"></dl>
+    </section>
+    <section>
+      <h2>Performance · unavailable values stay explicit</h2>
+      <dl id="performance"></dl>
+      <h2 style="margin-top:14px">Recent snapshots · browser-local, max 50</h2>
+      <ol id="history"></ol>
+    </section>
+  </main>
+  <script src="/dashboard.js"></script>
+</body>
+</html>

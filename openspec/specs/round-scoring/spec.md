@@ -18,15 +18,19 @@ The game SHALL manage exactly two local players and expose whether a round is ac
 - **THEN** the round stops accepting gameplay outcomes while its result is resolved
 
 ### Requirement: Ground-contact scoring
-When the balloon reaches the scoring ground during an active round, the game SHALL award exactly one point to the opponent of the last valid player to touch the balloon; if there was no valid touch, it SHALL award the point to the opponent of the round's opening server.
+For ordinary ground-contact point resolution, the game SHALL award exactly one point to the last valid toucher, or to the opponent of the opening server if no valid touch occurred. When a confirmed out-of-turn fault ends the round, the game SHALL award the point to the opponent of the faulting player. Downward-hit faults SHALL use their separate replay or penalty resolution.
 
 #### Scenario: Ground contact produces a point
 - **WHEN** the balloon touches the scoring ground after Player 1 was the last valid toucher
-- **THEN** Player 2 receives exactly one point
+- **THEN** Player 1 receives exactly one point
 
 #### Scenario: No player touched the balloon
 - **WHEN** the balloon touches the scoring ground and neither player made a valid touch during the round
 - **THEN** the opponent of the opening server receives exactly one point
+
+#### Scenario: Confirmed fault determines the point
+- **WHEN** an out-of-turn fault is confirmed during the round
+- **THEN** the opponent of the faulting player receives exactly one point, regardless of the previous valid toucher
 
 #### Scenario: Duplicate ground notifications
 - **WHEN** additional ground contacts are reported while the same round is resolving
@@ -66,10 +70,10 @@ The game SHALL display the current score for both players and update it when a r
 - **THEN** the visible match state identifies the winner
 
 ### Requirement: Downward-hit faults require timely ground contact
-A downward-directed balloon contact SHALL remain pending until the balloon reaches the scoring ground or the two-second confirmation window expires.
+A downward-directed balloon contact SHALL remain pending until the balloon reaches the scoring ground or the configured confirmation window expires.
 
 #### Scenario: Downward hit reaches the floor in time
-- **WHEN** a downward-directed hit is followed by scoring-ground contact within two seconds and the opponent has not made a valid contact
+- **WHEN** a downward-directed hit is followed by scoring-ground contact within the configured confirmation window and the opponent has not made a valid contact
 - **THEN** the downward fault is confirmed and the existing downward-fault replay or penalty resolution is applied exactly once
 
 #### Scenario: Opponent touches before the floor
@@ -77,7 +81,7 @@ A downward-directed balloon contact SHALL remain pending until the balloon reach
 - **THEN** the pending fault is canceled, the contact is handled under normal turn rules, and play continues without a downward fault
 
 #### Scenario: Confirmation window expires
-- **WHEN** two seconds pass after a downward-directed hit without scoring-ground contact
+- **WHEN** the configured confirmation window expires after a downward-directed hit without scoring-ground contact
 - **THEN** the pending fault is cleared and play continues normally
 
 #### Scenario: Expired downward hit later reaches the floor

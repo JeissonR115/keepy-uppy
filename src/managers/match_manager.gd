@@ -42,8 +42,10 @@ signal opening_presentation_released
 @onready var audio_manager: Node = get_node("/root/AudioManager")
 
 enum MatchState { SETTING_UP, ACTIVE, ROUND_OVER, COMPLETE }
+enum MatchMode { LOCAL_TWO_PLAYER, HUMAN_VS_AI, OFFLINE_EPISODE }
 
 var match_state: MatchState = MatchState.SETTING_UP
+var match_mode: MatchMode = MatchMode.LOCAL_TWO_PLAYER
 var round_end_reason: String = ""
 var player_1_score: int = 0
 var player_2_score: int = 0
@@ -60,6 +62,7 @@ var round_has_valid_contact: bool = false
 var match_winner: CharacterBody2D
 var round_faulting_player: CharacterBody2D
 var pending_expected_player: CharacterBody2D
+var active_episode_seed: int = -1
 var pending_normal_hits: Array[CharacterBody2D] = []
 var pending_dash_rescues: Array[CharacterBody2D] = []
 var round_replay_requested: bool = false
@@ -71,6 +74,7 @@ var downward_warning_player: CharacterBody2D
 var pending_player_bumps: Dictionary = {}
 var player_bump_flush_scheduled: bool = false
 var opening_presentation_pending: bool = false
+var _gameplay_rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -80,12 +84,35 @@ func _ready() -> void:
 	balloon.spikes_touched.connect(_on_spikes_touched)
 	player_1.player_bumped.connect(_on_player_bumped)
 	player_2.player_bumped.connect(_on_player_bumped)
+	_gameplay_rng.randomize()
 	if start_match_on_ready:
 		_start_new_match()
 
 
 func restart_match() -> void:
+	active_episode_seed = -1
+	_gameplay_rng.randomize()
 	_start_new_match()
+
+
+func restart_match_with_seed(seed: int) -> bool:
+	if seed < 0:
+		push_error("Seeded match requires a non-negative gameplay seed.")
+		return false
+	active_episode_seed = seed
+	_gameplay_rng.seed = seed
+	_start_new_match()
+	return true
+
+
+func set_match_mode(mode: MatchMode) -> bool:
+	if match_state == MatchState.ACTIVE or match_state == MatchState.ROUND_OVER:
+		push_error("Match mode cannot change during active or resolving play.")
+		return false
+	match_mode = mode
+	if match_mode == MatchMode.LOCAL_TWO_PLAYER and is_instance_valid(player_2):
+		player_2.use_keyboard_input_source()
+	return true
 
 
 func _start_new_match() -> void:
@@ -113,7 +140,11 @@ func _start_new_match() -> void:
 	player_1.reset_for_round(player_1_spawn_position)
 	player_2.reset_for_round(player_2_spawn_position)
 	balloon.prepare_for_round()
-	var toss_value := randi_range(0, 1) if coin_toss_override < 0 else coin_toss_override
+	var toss_value := (
+		_gameplay_rng.randi_range(0, 1)
+		if coin_toss_override < 0
+		else coin_toss_override
+	)
 	coin_toss_result = "HEADS" if toss_value == 0 else "TAILS"
 	var opening_player := player_1 if toss_value == 0 else player_2
 	set_next_server(opening_player)

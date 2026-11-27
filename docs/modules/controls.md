@@ -17,7 +17,7 @@ Este módulo define las acciones para ambos jugadores, las traduce desde el Inpu
 
 1. `ControlSettingsManager._enter_tree()` carga el archivo local. Si no existe, es inválido o está incompleto, restaura las asignaciones predeterminadas.
 2. `PlayerActionCatalog` construye nombres como `player_1_left` y `player_2_jump` a partir del prefijo y la acción.
-3. Cada `PlayerInputReader` recibe el prefijo correspondiente y usa `Input.get_axis`, `Input.is_action_just_pressed` y `Input.is_action_just_released`.
+3. Cada `PlayerInputReader` recibe el prefijo del jugador y delega las consultas a una fuente tipada. `PlayerKeyboardInputSource` conserva la lectura del Input Map; `PlayerCommandInputSource` entrega comandos tipados a través del mismo controlador.
 4. En el menú, elegir una acción inicia captura de teclado. El gestor valida la tecla, actualiza el Input Map y guarda el mapa completo.
 5. La navegación de menús lee las acciones de Player 1 para arriba, abajo, confirmar y volver; mantiene W/S/F/G como teclas físicas de respaldo.
 
@@ -32,7 +32,9 @@ Este módulo define las acciones para ambos jugadores, las traduce desde el Inpu
 
 ## Interacciones
 
-Cada `PlayerController` consulta su propio `PlayerInputReader` con el prefijo de jugador correspondiente. Los menús `PauseMenu`, `PlayerCountMenu`, `ControlSettings` y la vista de ganador usan `MenuKeyboardNavigator`. `ControlSettings` llama a `ControlSettingsManager`; el gestor modifica el Input Map utilizado inmediatamente por ambos jugadores.
+Cada `PlayerController` consulta su propio `PlayerInputReader` con el prefijo de jugador correspondiente. En modo local, ambos jugadores usan sus fuentes de teclado remapeables. El menú permite seleccionar explícitamente el modo humano-vs-IA; solo P2 recibe comandos de IA y únicamente en ese modo. P1 conserva su fuente de teclado y las asignaciones remapeables, y volver al modo local restaura el teclado de P2.
+
+Los menús `PauseMenu`, `PlayerCountMenu`, `ControlSettings` y la vista de ganador usan `MenuKeyboardNavigator`. `ControlSettings` llama a `ControlSettingsManager`; el gestor modifica el Input Map utilizado por los jugadores que mantienen una fuente de teclado.
 
 ## Configuración
 
@@ -50,6 +52,6 @@ Los nombres y las teclas predeterminadas están en `PlayerActionCatalog`. `Contr
 
 ## Flujo de ejecución
 
-La escena `Main` instancia `ControlSettingsManager` antes de cargar la arena. El gestor aplica las asignaciones al entrar al árbol. Durante el juego, los lectores consultan el Input Map cada frame de física. La pantalla de controles aparece desde pausa, mantiene la partida pausada y regresa al menú de pausa al cerrar.
+La escena `Main` instancia `ControlSettingsManager` antes de cargar la arena. El gestor aplica las asignaciones al entrar al árbol. Durante el juego, la fuente de teclado consulta el Input Map cada frame de física. La pantalla de controles aparece desde pausa, mantiene la partida pausada y regresa al menú de pausa al cerrar.
 
 Más información: [Jugadores locales](player.md) · [Interfaz](ui.md).

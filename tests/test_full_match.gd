@@ -22,14 +22,32 @@ func _on_coin_toss_completed(_result: String, _server: CharacterBody2D) -> void:
 
 
 func _award_point_to(winner: CharacterBody2D) -> void:
+	for _frame in range(120):
+		if manager.match_state == manager.MatchState.ACTIVE:
+			break
+		await process_frame
+	if not _expect(
+		manager.match_state == manager.MatchState.ACTIVE,
+		"Match did not become active before the next simulated point."
+	):
+		return
+
 	manager.last_valid_toucher = winner
 	manager.round_has_valid_contact = true
 	balloon.ground_contact_reported = false
 	balloon.ground_touched.emit()
-	for _frame in range(10):
-		await process_frame
-		if manager.match_state != manager.MatchState.ROUND_OVER:
+	for _frame in range(120):
+		if (
+			manager.match_state == manager.MatchState.ACTIVE
+			or manager.match_state == manager.MatchState.COMPLETE
+		):
 			return
+		await process_frame
+	_expect(
+		manager.match_state == manager.MatchState.ACTIVE
+		or manager.match_state == manager.MatchState.COMPLETE,
+		"Match did not finish resolving the simulated point."
+	)
 
 
 func _run_test() -> void:

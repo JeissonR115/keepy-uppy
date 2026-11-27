@@ -184,6 +184,87 @@ done
 godot --headless --path . --quit-after 5
 ```
 
+The optional AI dashboard is disabled by default. To monitor a human-versus-AI
+match, enable `dashboard_telemetry_enabled` on `Arena/AIController` in
+`src/scenes/levels/arena.tscn`, then run the independent read-only sidecar:
+
+```sh
+python3 tools/ai/dashboard_server.py
+```
+
+Open `http://127.0.0.1:8767/`; the sender and sidecar communicate only through
+loopback UDP. Stop the sidecar with Ctrl+C. Run its standard-library tests with
+`python3 tools/ai/test_dashboard_server.py`, and the Godot telemetry/match
+checks with:
+
+```sh
+godot --headless --path . --script res://tests/test_ai_dashboard_telemetry.gd
+godot --headless --path . --script res://tests/test_ai_dashboard_match.gd
+```
+
+See `AI_DASHBOARD_SPECIFICATION.md` for Windows launch syntax and limitations.
+
+Generate reproducible offline reference-opponent episodes (all four profiles
+are distributed evenly by default; complete matches are validated before
+export to `user://ai_episodes/reference_episodes.jsonl`):
+
+```sh
+godot --headless --path . --script res://tools/ai/run_reference_episodes.gd -- \
+  --profile all --side player_2 --seed 100 --count 16
+```
+
+Use `--side player_1` to move the reference profile to P1. `--opponent-profile`
+selects the second scripted profile; `--target-score` and `--sets-to-win`
+configure the match format and are included in each initial observation. Runs
+that reach `--max-frames` without an authoritative match result are reported as
+incomplete and are not exported. The profiles are deterministic heuristics,
+not trained models, and the runner does not claim that its records are ready
+for ML training.
+
+Run the offline heuristic benchmark (30 paired seeds per ordered profile
+pairing and arena by default; the final report is stored under
+`user://ai_benchmarks/development/`):
+
+```sh
+godot --headless --path . --script res://tools/ai/run_reference_benchmark.gd -- \
+  --split development --seeds-per-cell 30
+```
+
+Use the held-out pool only for final evaluation after profiles are frozen:
+
+```sh
+godot --headless --path . --script res://tools/ai/run_reference_benchmark.gd -- \
+  --split held_out --seeds-per-cell 30
+```
+
+For a fast integration smoke test, add `--seeds-per-cell 1 --target-score 1
+--sets-to-win 1`; the report is marked `smoke_only` and must not be used to
+compare strategic performance. The benchmark covers every registered arena,
+all ordered profile pairs, self-play, mirrored seats, and uses separate
+development/held-out seeds. See [AI_BENCHMARK_SPECIFICATION.md](AI_BENCHMARK_SPECIFICATION.md)
+for metrics, interpretation, seed policy, and limitations.
+
+### AI training and dependencies
+
+The reference-episode and benchmark commands above are offline GDScript
+evaluation tools; neither trains a model. No Python
+runtime, ML package, model, `requirements.txt`, `pyproject.toml`, `Pipfile`, or
+`package.json` is needed or included. The regular game and local two-player
+mode do not start a worker, network listener, or training process.
+
+Verify project startup and the local keyboard path without any training setup:
+
+```sh
+godot --headless --path . --quit-after 5
+godot --headless --path . --script res://tests/test_local_two_player_menu.gd
+godot --headless --path . --script res://tests/test_input_map.gd
+```
+
+On Godot 4.7.2, all three checks exited successfully. Startup and menu-test
+shutdown may print ObjectDB/resource cleanup warnings; these did not fail the
+checks. The menu test confirms local two-player remains selectable and keeps
+keyboard input; the Input Map test checks all 14 bindings.
+
 Run the automated independent-movement and remapping check with:
 
 ```sh

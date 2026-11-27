@@ -118,6 +118,7 @@ func _run_test() -> void:
 		return
 	for _frame in range(6):
 		await physics_frame
+	balloon.player_contact_area.monitoring = false
 	balloon.global_position = final_ghost.global_position
 	balloon.linear_velocity = Vector2.ZERO
 	for _frame in range(1):

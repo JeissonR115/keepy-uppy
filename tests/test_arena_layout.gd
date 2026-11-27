@@ -23,8 +23,10 @@ func _run_test() -> void:
 	var arena: Node = main_scene.get_node("Arena")
 	var level_manager: Node = arena.get_node("LevelManager")
 	var map_root: Node2D = arena.get_node("MapRoot")
+	if not _expect(level_manager.select_arena("classic"), "Classic arena could not be selected."):
+		return
 	var classic_map: Node2D = map_root.get_node("ClassicArenaGeometry")
-	if not _expect(level_manager.get_selected_arena().get("id") == "classic", "Classic arena was not selected by default."):
+	if not _expect(level_manager.get_selected_arena().get("id") == "classic", "Classic arena selection was not retained."):
 		return
 	if not _expect(map_root.get_child_count() == 1, "The persistent arena root does not contain exactly one map."):
 		return
@@ -68,6 +70,15 @@ func _run_test() -> void:
 
 	match_manager.restart_match()
 	match_manager.round_intermission = 0.0
+	for _frame in range(6):
+		if match_manager.match_state == MatchManager.MatchState.ACTIVE:
+			break
+		await physics_frame
+	if not _expect(
+		match_manager.match_state == MatchManager.MatchState.ACTIVE,
+		"Match setup did not finish before testing the one-way platform."
+	):
+		return
 	player_1.global_position = Vector2(88, 130)
 	player_1.velocity = Vector2(0, -200)
 	for _frame in range(8):

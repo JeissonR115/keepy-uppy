@@ -2,11 +2,11 @@
 
 ## Status
 
-This is a **proposed** contract for a future AI source controlling Player 2. The current project has no AI action API. The actions below describe intent that must pass through the existing `PlayerController`; they are not direct velocity, transform, collision, or scoring commands.
+The typed input-source contract, bounded trajectory predictor, deterministic utility evaluator, in-process `AIController`, bounded match-local opponent memory, offline reference-episode runner, and non-ML reference benchmark are implemented. The main menu offers an opt-in human-versus-AI mode; local two-player remains the default. All policies described here are GDScript heuristics, not trained or learning models. Training and local model inference remain future work. The optional read-only dashboard is implemented separately and is disabled by default; see `AI_DASHBOARD_SPECIFICATION.md`.
 
 ## Existing control vocabulary
 
-`PlayerActionCatalog` defines seven actions for each local player: `left`, `right`, `up`, `down`, `jump`, `dash`, and `grab`. The current `PlayerInputReader` maps those actions to continuous axes and held/edge queries:
+`PlayerActionCatalog` defines seven actions for each local player: `left`, `right`, `up`, `down`, `jump`, `dash`, and `grab`. `PlayerInputReader` delegates its existing controller-facing queries to a typed source. The default `PlayerKeyboardInputSource` reads the existing remappable Input Map:
 
 - `horizontal_intent()` returns the left/right axis.
 - `vertical_intent()` returns the up/down axis.
@@ -15,20 +15,22 @@ This is a **proposed** contract for a future AI source controlling Player 2. The
 - `is_pressed(ACTION_GRAB)` reads the grab held state.
 - `dash_direction(horizontal_input)` combines horizontal and vertical intent.
 
-Those are current methods. The typed command below is a proposed adapter contract, not an existing class.
+Those are current reader methods. `AIController` evaluates a fresh observation and prediction every 0.05 seconds while gameplay input is accepted, then submits one command through the P2 command source. The controller continues to own all movement and collisions.
 
-## Proposed command shape
+## Implemented command payload
+
+`PlayerInputCommand` carries:
 
 | Field | Type / range | Physical meaning | Duration |
 |---|---|---|---|
-| `horizontal` | `float`, `[-1, 1]` | Left `-1`, neutral `0`, right `+1`; continuous controller input. | Hold until the next command. |
-| `vertical` | `float`, `[-1, 1]` | Up `-1`, neutral `0`, down `+1`; used for dash direction, climb, and one-way platform drop combinations. | Hold until the next command. |
-| `jump_held` | `bool` | Continue or release variable-height jump behavior. | Hold only for the chosen jump arc; release explicitly. |
-| `jump_pressed` | `bool` edge | One-frame press to enter the current jump buffer. | Emit once, never replay a stale edge. |
-| `dash_pressed` | `bool` edge | One-frame request to begin dash. Direction comes from the current axes; if both are zero, current facing is used. | Emit once; `PlayerController` owns the dash duration/cooldown. |
-| `grab_held` | `bool` | Hold the current grab action to enter/continue a climb where permitted. | Hold while climbing; release to stop. |
+| `horizontal`, `vertical` | `float`, clamped to `[-1, 1]` | Continuous directional intent; vertical also supports dash, climb, and platform-drop combinations. | Hold until the next command. |
+| `held_actions` | `PackedStringArray` of action suffixes | Held states such as `jump`, `down`, and `grab`. | Hold until the next command. |
+| `just_pressed_actions` | `PackedStringArray` of action suffixes | Press edges such as `jump` and `dash`. The provider consumes each edge once. | Emit once; never replay a stale edge. |
+| `just_released_actions` | `PackedStringArray` of action suffixes | Release edges for the input-reader contract. | Emit once. |
 
-Neutral/wait is `{horizontal: 0, vertical: 0, jump_held: false, jump_pressed: false, dash_pressed: false, grab_held: false}`. A neutral command does not teleport or instantly cancel existing momentum; the normal movement controller decelerates according to its current physics.
+`PlayerCommandInputSource.submit()` copies the command and clamps its axes. A neutral command has zero axes and empty action arrays. It does not teleport or instantly cancel existing momentum; the normal movement controller decelerates according to its current physics. `reset_for_round()` clears the current command and pending edges.
+
+`MatchManager.MatchMode` defaults to `LOCAL_TWO_PLAYER`; the playable `AIController` remains restricted to P2 in `HUMAN_VS_AI`. The menu exposes both modes. The offline `AIReferenceEpisodeRunner` is a separate, explicit harness that can attach the same typed command source to either player's `PlayerInputReader`; it does not change the normal AI ownership gate or menu behavior. The utility policy defaults to normal difficulty and balanced style.
 
 ## Physical action rules
 
@@ -72,34 +74,49 @@ The following are policy goals, not controller methods or Input Map actions:
 - **Return/attack:** select a safe contact position and approach direction when P2 is expected to touch.
 - **Recover/defend:** move toward a useful position after the hit or while the opponent has the turn.
 - **Wait:** remain out of the opponent's likely contact path and avoid issuing an out-of-turn hit.
-- **Adapt:** update a bounded opponent model from observed plays; no such memory currently exists.
+- **Adapt:** adjust policy weights from bounded estimates of observed rival movement, positioning, jump, dash, and response behavior. These are recent match-local statistics, not a trained model.
 
-A future utility layer selects one strategic goal and converts it into the physical command above. It must not bypass `PlayerController`.
+`AIUtilityEvaluator` scores receive/intercept, return, recovery, wait, and eligible jump/dash candidates for the side named by the observation. Match mode, gameplay input, expected toucher, balloon contact arming, and prediction status are hard filters before contact actions are scored. A stationary prediction is usable for the controlled side's own first serve; if a target is elevated, a jump-intercept receives priority. On the other player's turn, recovery moves the controlled side toward a safe edge away from the balloon. Uncertain trajectories suppress deliberate contact and leave recovery/wait available.
+
+`AIConfiguration` offers easy, normal, hard, and expert difficulty plus defensive, balanced, aggressive, and adaptive styles. Difficulty changes prediction-time and resource-use weights; styles change recovery preference, resource cost, and return priority. Adaptive uses the balanced baseline until at least eight current-match observations are available, then adjusts selected priorities using bounded rival estimates. None of these settings changes movement or balloon physics. The menu currently uses the normal/balanced defaults.
 
 ## Safety and legality
 
 - **Current authority:** `MatchManager.match_state`, `accepting_gameplay_input`, and `expected_balloon_player` govern match state/input/turn. `BalloonController` separately checks contact arming, setup overlap, cooldown, and contact type.
 - **Current limitation:** there is no public legal-action mask or `can_touch_balloon` query. Geometric range and predicted contact time are estimates only.
-- **Required policy behavior:** emit neutral/wait intent when the match is not `ACTIVE` or gameplay input is not accepted; attempt a deliberate balloon contact only when P2 is expected to touch; do not intentionally enter contact range on P1's turn.
+- **Implemented policy behavior:** emit wait when the match is not `ACTIVE`, gameplay input is unavailable, or the mode is not human-versus-AI; attempt deliberate contact only when P2 is expected to touch and the predictor yields an actionable estimate. On P1's turn, use a retreat/recovery intent rather than a contact action.
+- **Reference harness:** the same utility constraints are evaluated against the configured P1 or P2 identity. Defensive, aggressive, and balanced profiles set utility priorities; variable deterministically selects one of those priorities from the episode seed at round boundaries. The runner records both players' observations and commands through their normal input readers.
 - **Authoritative fallback:** existing match code still resolves any physical contact and fault. The AI cannot declare its own turn, change expected toucher, score, award a set, or suppress a contact.
 - **Future API:** if exact pre-action validity is needed, add a read-only action mask from the authoritative match/balloon owners and test it against their current rules. Do not copy private cooldown/setup dictionaries into the policy.
 
 ## Reset and command timing
 
 - Reset pending `jump_pressed`/`dash_pressed` edges and tactical intent at `round_started` and at a new match.
-- Initialize match-scoped adaptation memory on `coin_toss_completed`, retain bounded match-local statistics across points/sets, and clear at `match_ended`.
-- Sample game state on the physics boundary. Current project tests assume the default 60 Hz physics rate; a 20 Hz strategic decision rate is a proposed starting point to profile.
+- **Implemented:** `PlayerController.reset_for_round()` clears the selected source's axes, held actions, and pending edges; source replacement clears the old and new providers. Tests cover round reset, match restart, source switching, and the controller's jump-until-release gate. No separate strategic plan or asynchronous source timeout exists yet; their owners must clear state at these same boundaries when introduced.
+- **Implemented memory boundary:** a new match (`coin_toss_completed`) and `AIController.activate()` start with empty memory; bounded estimates are retained across rounds and sets, and memory is cleared on deactivation or `match_ended`. No history is persisted.
+- `AIController` samples game state on the physics boundary at 20 decisions/second. This cadence is implemented but has not been profiled on target Windows/Linux builds.
 - Continuous axes may persist between decisions. One-frame edges may not persist or be replayed after an external timeout/reconnect.
+- The in-process provider has no timeout policy. Reconsider timeout/stale-command handling only if a future asynchronous provider is introduced.
 
-## Acceptance checks for future implementation
+## Implementation evidence
 
-1. With the local source selected, both players retain their current independent keyboard/remappable behavior.
-2. With the AI source selected, only P2 receives policy commands and P1 remains controlled by its normal input source.
-3. Directional movement, jump press/hold/release, dash edge/fallback, grab/climb, and combinations use the current controller's physics and pass focused movement tests.
-4. Neutral input does not teleport, rewrite velocity, or alter scoring.
-5. In setup, round-over, complete, and non-turn states, the AI does not intentionally issue a balloon-contact action.
+- `test_player_input_source.gd` verifies typed axes, held actions, one-shot press/release edges, source ownership, and reset clearing.
+- `test_player_command_controls.gd` verifies that P2 commands drive real movement, jump, dash, and climb through `PlayerController`, including combined movement/jump and normal neutral deceleration; it also verifies that P1 remains keyboard-controlled and responds to a remapped key in human-versus-AI mode.
+- `test_ai_trajectory_predictor.gd` verifies sampled free-flight projections on all registered arenas, collision uncertainty, a labeled trampoline rebound estimate, and re-prediction after a live contact without predictor-side gameplay mutation.
+- `test_ai_utility_evaluator.gd` verifies candidate scores/reasons, hard input/turn/serve filters, difficulty/style priorities, uncertain-intercept recovery, jump/dash commands, and deterministic ties.
+- `test_local_two_player_menu.gd` verifies local mode remains the default and the AI option attaches only a P2 command source.
+- `test_ai_match.gd` verifies an offline AI serve, valid contact, and completed match with authoritative outcome resolution.
+- `test_ai_reference_opponent.gd` verifies the four reference profiles, seeded variation, P1/P2 harness ownership, turn-safe actions, complete authoritative records, and same-seed command reproducibility.
+
+## Acceptance checks
+
+1. **Verified:** in local mode, both players retain their independent keyboard/remappable behavior; P1 remapping also remains functional in human-versus-AI mode.
+2. **Verified:** only P2 receives the command source in the explicitly selected human-versus-AI mode; P1 remains on its normal remappable keyboard source.
+3. **Verified:** directional movement, jump held/edge, dash edge, grab/climb, and combined movement/jump use the shared controller path.
+4. **Verified:** neutral input uses normal deceleration and does not teleport or rewrite velocity. Scoring remains owned by `MatchManager`.
+5. **Verified:** setup/input-disabled states, P1's turn, serves by P1, and uncertain trajectory estimates do not enable deliberate P2 contact. P2's own stationary serve is handled as an elevated jump-intercept.
 6. Out-of-turn collisions remain faults handled by `MatchManager`; the policy cannot suppress or override them.
-7. Test edge clearing across reset, timeout, and process restart so no old jump/dash command executes twice.
-8. The existing local two-player mode still works with no AI process, model, or network listener.
+7. **Reset verified:** no old jump/dash edge replays after round reset. Timeout/reconnect behavior remains future work; no external source currently exists.
+8. **Verified:** the existing local two-player mode remains the menu default and runs without a model, dashboard, or network listener.
 
-See `AI_DATA_DICTIONARY.md` for observation fields and `AI_INTEGRATION_ARCHITECTURE.md` for the proposed source boundary.
+See `AI_DATA_DICTIONARY.md` for observation fields and `AI_INTEGRATION_ARCHITECTURE.md` for the implemented source boundary and remaining proposed components.

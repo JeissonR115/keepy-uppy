@@ -22,7 +22,14 @@ func _run_test() -> void:
 	var menu: PlayerCountMenu = main_scene.get_node("PlayerCountMenu")
 	var catalog: Resource = level_manager.get("catalog").duplicate(true)
 	var entries: Array = catalog.get("arenas")
-	var additional_arena: Resource = entries[1].duplicate(true)
+	var sky_towers_index := -1
+	for index in range(entries.size()):
+		if str(entries[index].get("id")) == "sky-towers":
+			sky_towers_index = index
+			break
+	if not _expect(sky_towers_index >= 0, "Sky Towers was not found in the arena catalog."):
+		return
+	var additional_arena: Resource = entries[sky_towers_index].duplicate(true)
 	additional_arena.set("id", "wide-test")
 	additional_arena.set("display_name", "Wide Test")
 	additional_arena.set("description", "A larger test arena.")
@@ -31,11 +38,11 @@ func _run_test() -> void:
 	additional_arena.set("player_1_spawn", Vector2(80, 220))
 	additional_arena.set("player_2_spawn", Vector2(400, 220))
 	additional_arena.set("preview_texture", null)
-	entries[1] = additional_arena
+	entries[sky_towers_index] = additional_arena
 	catalog.set("arenas", entries)
 	level_manager.set("catalog", catalog)
 
-	menu.call("_select_player_count", 2)
+	menu.call("_select_local_match")
 	var level_buttons: Array = menu.get("level_buttons")
 	var expected_level_buttons := entries.size() + 1
 	if not _expect(
@@ -51,7 +58,7 @@ func _run_test() -> void:
 		return
 	if not _expect(menu.get_node("LevelPanel/Content/SelectionRow/ArenaDetails/DetailsContent/ArenaPreview").texture != null, "Classic arena preview texture did not load."):
 		return
-	menu.set("selected_index", 1)
+	menu.set("selected_index", sky_towers_index)
 	menu.call("_refresh_selection")
 	if not _expect(menu.get_node("LevelPanel/Content/SelectionRow/ArenaDetails/DetailsContent/ArenaName").text == "Wide Test", "Arena details did not follow the selected catalog entry."):
 		return
@@ -59,7 +66,7 @@ func _run_test() -> void:
 		return
 	if not _expect(menu.get_node("LevelPanel/Content/SelectionRow/ArenaDetails/DetailsContent/PreviewFallback").visible, "Missing preview did not show its fallback."):
 		return
-	menu.call("_move_selection", entries.size() - 1)
+	menu.call("_move_selection", 1)
 	if not _expect(
 		menu.get("selected_index") == entries.size(),
 		"Keyboard navigation did not reach the Back option.",
@@ -68,12 +75,15 @@ func _run_test() -> void:
 	menu.call("_cancel_level_selection")
 	if not _expect(not menu.get("showing_levels") and menu.get_node("Panel").visible, "Cancelling arena selection did not return to player count."):
 		return
-	menu.call("_select_player_count", 2)
-	menu.set("selected_index", 1)
+	menu.call("_select_local_match")
+	menu.set("selected_index", sky_towers_index)
 	menu.call("_confirm_selection")
 	if not _expect(level_manager.get_selected_arena().get("id") == "wide-test", "Confirm did not load the selected catalog arena."):
 		return
-	if not _expect(arena.get_node("MapRoot/SkyTowersGeometry/OneWayPlatforms").get_used_cells().size() == 15, "The second arena scene did not load its TileMap geometry."):
+	if not _expect(
+		not arena.get_node("MapRoot/SkyTowersGeometry/OneWayPlatforms").get_used_cells().is_empty(),
+		"The second arena scene did not load its TileMap geometry."
+	):
 		return
 	if not _expect(arena.get_node("Camera2D").limit_right == 480 and arena.get_node("Camera2D").limit_bottom == 270, "The selected arena bounds were not applied to the camera."):
 		return

@@ -2,9 +2,22 @@
 
 ## Status
 
-This is a **prospective** design. The project currently has no AI policy, model, dataset, training code, headless episode runner, or dedicated reproducible match-seed interface. Do not treat this document as a claim that training is available.
+This remains a **prospective** training design: there is no learned policy/model, training code, or training-ready dataset. The project now includes an offline deterministic reference-opponent runner for producing versioned heuristic match records. Do not describe those scripted profiles as trained or adaptive ML.
 
-Current code does use `randi_range(0, 1)` for the coin toss in `MatchManager._start_new_match()`, with `coin_toss_override` available for controlled toss outcomes. `AudioManager` also randomizes its own generator for audio behavior. Neither is a general seeded match/episode API. Do not repurpose audio randomness as a training control.
+`MatchManager.restart_match_with_seed()` seeds the match-owned gameplay RNG; at present, the coin toss is the only gameplay random choice. `AudioManager` owns a separate randomized generator for audio behavior. `AIReferenceEpisodeRunner` uses the ordinary match, balloon, player-controller, and typed input-source paths, can control either side, and runs seeded defensive, aggressive, balanced, or variable profiles against a second configured reference policy. Schema-v2 records include both sides' decisions and only complete, validated matches can be exported to bounded JSONL under `user://ai_episodes/`. `test_ai_episode_harness.gd` covers the earlier P2 utility-record path; `test_ai_reference_opponent.gd` exercises both sides and all reference profiles. `tools/ai/run_reference_episodes.gd` is an offline batch generator, not a trainer or model evaluator. `coin_toss_override` remains available for focused tests. Do not repurpose audio randomness as a training control.
+
+The opt-in non-ML benchmark now compares all ordered profile pairings, self-play,
+mirrored seats, and all registered arenas with disjoint development and held-out
+seed pools. It validates each schema-v2 episode, then writes a bounded summary
+with authoritative point/fault/set events and aggregated action counts. It does
+not train or claim an ML model, and a smoke report is not evidence of competitive
+strength.
+
+## Tooling and dependency status
+
+The implemented episode and benchmark workflows use Godot **4.7.2.stable.official.ed1daf0bf**, GDScript, and the project's existing scene/test infrastructure. Generate reference matches with `godot --headless --path . --script res://tools/ai/run_reference_episodes.gd -- --profile all --side player_2 --seed 100 --count 4`; run the benchmark with the commands in `AI_BENCHMARK_SPECIFICATION.md`; run the complete GDScript tests with the loop in `README.md`. There is no trainer or model runtime. The optional `tools/ai/dashboard_server.py` is a Python-standard-library monitoring sidecar only; no Python package manifest or inference/training dependency is present.
+
+On 2026-11-26, headless startup, the local-menu and input-map tests, AI tests, the optional dashboard tests, and a 64-match reduced-format benchmark smoke completed on Godot 4.7.2. The Python sidecar uses only the standard library and is not launched by the game. The playable local two-player and heuristic AI paths do not require Python, training packages, an external model, or Internet access. A full-suite rerun currently has one standalone failure in `test_control_settings_ui.gd`; Windows and external plugins are not certified.
 
 ## Recommended progression
 
@@ -16,7 +29,7 @@ Start with a deterministic in-process GDScript policy. Separate:
 2. **Candidate evaluation:** score a small set of possible targets/intents against balloon position/velocity, player movement limits, match turn, and risk.
 3. **Arbitration:** choose one best intent and emit one typed physical command through the proposed `PlayerInputReader` source seam.
 
-Keep hard rule constraints outside utility scores: the policy must not deliberately act on the balloon when P2 is not the expected toucher, and it must always defer to `MatchManager` and `BalloonController` for actual outcomes. Deterministic tie-breaking and a fixed action cadence make baseline behavior easier to reproduce and debug.
+Keep hard rule constraints outside utility scores: the policy must not deliberately act on the balloon when its configured side is not the expected toucher, and it must always defer to `MatchManager` and `BalloonController` for actual outcomes. Deterministic tie-breaking and a fixed action cadence make baseline behavior easier to reproduce and debug.
 
 ### Phase 2: Optional supervised prediction
 
@@ -32,33 +45,108 @@ Train these predictors offline from versioned snapshots and outcomes generated b
 
 RL is **not the initial recommendation**. Consider it only if the utility baseline and supervised predictors show a clear, measured limitation and the prerequisites below exist. A policy trained without an authoritative legal-action mask, replayable episodes, and meaningful match-level reward is likely to learn brittle or exploitative behavior.
 
+### Current RL feasibility decision (2026-11-26)
+
+**Decision: do not retain or run an RL experiment at this stage.** This is a gate decision, not a claim that RL is impossible or permanently rejected. No measured strategic limitation in the utility baseline currently justifies an experiment, and the prerequisites for a safe comparison are incomplete. Keep the deterministic GDScript policy and reference profiles as heuristics; no trainer, learned policy, model, or ML dependency was added.
+
+Evidence currently available is limited to harness validation: `test_ai_reference_opponent.gd` produced 8 complete episodes (2 per profile), including a seeded repeat, and rejected an incomplete run. The earlier reference CLI smoke batch produced 4 complete episodes (1 per profile) with a reduced 1-point/1-set format and 96 decisions per record. A later 64-match benchmark smoke run exercised aggregation but remains explicitly non-competitive. These results establish execution, serialization, and profile coverage only; they do not quantify a representative baseline weakness and are not held-out evaluation results.
+
+| Feasibility item | Current assessment |
+|---|---|
+| Reward | No RL reward is implemented or tested. If reconsidered, use authoritative point resolution as the primary signal (`+1` for a won point, `-1` for a lost point); do not infer reward from predicted contacts. The proposed cap of `0.25` absolute non-outcome shaping reward per rally remains a hypothesis, not a measured value. |
+| Reset and reproducibility | Match/gameplay and policy seeds, episode resets, and authoritative terminal outcomes are implemented in the reference harness. Use one complete match as the episode; preserve match-level scoring and set progression. |
+| Legal actions | The utility/reference policies filter input state, expected toucher, contact arming, and usable predictions. This is not a complete authoritative action mask: setup overlap and contact cooldown eligibility remain owned by game systems and are not exposed as one exact mask. `MatchManager` and `BalloonController` remain authoritative. |
+| Held-out results | No held-out benchmark has been run yet. The heuristic benchmark has a disjoint held-out seed pool, but no trainer or ML candidate exists and no learned candidate has been evaluated against the utility baseline. |
+
+Reconsider RL only after a full development/held-out benchmark measures a specific utility-baseline failure, episode diversity and validity are assessed, an authoritative legal-action mask is available, and a model-specific evaluator can compare complete held-out matches against the same heuristic baseline. Report match/point outcomes, faults, valid returns, invalid or stale actions, resource use, and decision cost. Until then, RL is rejected for the current implementation phase and no training experiment should run.
+
+## Non-ML baseline evaluation before model-runtime selection
+
+`tools/ai/run_reference_benchmark.gd` runs the full ordered profile matrix
+across the registered arenas, uses paired seed blocks and mirrored seats, and
+keeps development (`10000–10063`) separate from held-out (`90000–90063`).
+The benchmark observer captures `round_ended`, `downward_fault_replayed`, and
+`set_won` signals without changing the existing episode schema. Reports include
+Wilson win-rate intervals, paired head-to-head differences, points, sets,
+faults/penalties, duration, action counts, seat/arena strata, and per-seed
+variation. Reduced formats are always `smoke_only`; undersized or incomplete
+cells are inconclusive.
+
+The first complete matrix smoke run produced **64/64 valid matches** across all
+four registered arenas and all 16 ordered profile pairings using one seed and a
+reduced 1-point/1-set format. It verified integration and report integrity only;
+it was not a competitive sample, did not use held-out seeds, and does not
+establish a strategically superior profile or measured weakness. Full raw
+decision traces remain available by rerunning a selected seed/profile cell
+through `run_reference_episodes.gd` with `--paired-profile-seeds true`.
+
+Before tuning a heuristic or reopening model/runtime selection:
+
+1. Run a complete development benchmark and identify a specific reproducible
+   limitation; do not inspect held-out results while tuning.
+2. Freeze the candidate, then run the separately selected held-out pool with
+   the same profile/arena/match matrix.
+3. Diagnose from recorded observations, commands, and authoritative events.
+   Fault/action correlations are evidence to inspect, not proof of poor
+   anticipation, positioning, or resource use.
+4. Reassess a legal-action mask only if benchmarked evidence justifies it.
+   The current benchmark does not establish a need for ML or an authoritative
+   contact-eligibility API.
+
+This benchmark is evaluation work, not an ML implementation. No full-size
+development or held-out evaluation has established profile superiority. Task
+8.1 remains pending because there is no justified model use case or concrete
+candidate whose operators/runtime can be verified; tasks 8.2–8.3 additionally
+depend on an actual candidate and attempted integration.
+
 ## Training data and episode design
 
 ### Current capabilities and gaps
 
-- **Current:** the game has 45 standalone `SceneTree` test scripts and README instructions for running them with Godot headless. These are acceptance/regression tests, not a bulk match simulator or dataset generator.
+- **Current:** standalone `SceneTree` tests cover the existing game and the new reference runner.
 - **Current:** `MatchManager` exposes match/round/turn/score signals and can run a full local match.
-- **Current:** `coin_toss_override` permits forcing the opening toss for tests.
-- **Not present:** a general match RNG seed, episode reset API, policy action recorder, authoritative legal-action mask, scripted training opponent, data exporter, or train/evaluate CLI.
+- **Current:** `coin_toss_override` permits forcing the opening toss for tests; `restart_match_with_seed()` owns a deterministic seed for the match's gameplay RNG.
+- **Current:** schema-v2 episode records capture match/opponent seeds, both sides' reference observations and submitted commands, profile configuration, duration, finish status/reason, and an authoritative terminal result.
+- **Current:** validation rejects unsupported versions, malformed observations/commands, incomplete runs, missing authoritative outcomes, and out-of-range values. Complete records are exported locally with per-player decision bounds (512 each), at most 16 files, 4 MiB per file, and 64 MiB total; export never deletes older records.
+- **Current:** `tools/ai/run_reference_episodes.gd` runs offline seeded batches and balances the requested profile mix when `--profile all` is selected. It reports valid, incomplete, and discarded counts plus observed profile/action counts.
+- **Current:** `tools/ai/run_reference_benchmark.gd` schedules all registered arenas and ordered profile pairings from fixed disjoint seed pools; it validates records, captures authoritative match events, and reports paired and stratified statistics without training a model.
+- **Not present:** an authoritative legal-action mask, supervised trainer, ML held-out evaluator, or learned model. A separate heuristic benchmark supports development and held-out seed splits.
+
+Example balanced-profile batch (all 4 profiles, 4 episodes, default match format):
+
+```sh
+godot --headless --path . --script res://tools/ai/run_reference_episodes.gd -- \
+  --profile all --side player_2 --seed 100 --count 4
+```
+
+The CLI can select `--side player_1`, another `--opponent-profile`, an arena, output JSONL name, episode frame limit, or explicit match target/sets. Its summary reports attempted/valid profile counts, action counts, and incomplete/discarded attempts; it always labels the result `reference_heuristics_only_not_training_ready`.
+
+### Reference-runner validation evidence
+
+- On Godot 4.7.2, `test_ai_reference_opponent.gd` generated and schema-validated 8 complete matches (2 per configured profile, including a same-seed variable-profile repeat); it also classified one deliberately stopped run as incomplete and rejected its export.
+- A CLI smoke batch with seeds 800–803, `--profile all`, P2 as the selected side, and `--target-score 1 --sets-to-win 1` exported 4 complete records with one configured episode per profile, 96 recorded decisions each, and zero incomplete/discarded runs. The authoritative match winners were P2 for defensive/aggressive and P1 for balanced/variable.
+- The reduced match format was used only to bound the smoke test. These results verify serialization, profile coverage, replay determinism, and match completion mechanics; they do not establish strategic strength, broad diversity, or training-data quality.
+- The benchmark smoke run on Godot 4.7.2 completed 64 reduced-format matches with zero incomplete/discarded records, covering all four arenas, all 16 ordered profile pairings, and all four profiles. The report classified itself `smoke_only`; it did not use the held-out split or establish competitive performance.
 - **Not present:** ONNX files, model weights, training dependencies, or training datasets were found in the current project.
 
 ### Prerequisites before collecting training data
 
-1. Add a test-only or explicit match seed/RNG owner for all gameplay randomness; record the seed with each episode. Preserve the current coin-toss rules in normal play.
-2. Add a headless episode harness that can select an arena, reset both players/balloon/match to a known state, step policy commands at fixed physics boundaries, and terminate cleanly at match end.
+1. **Current:** the match seed/RNG owner is explicit and each episode records the match and reference-policy seeds. Extend it if new gameplay randomness is introduced; preserve randomized coin-toss behavior in normal play.
+2. **Current:** the headless runner executes full matches with both side command streams captured at physics-decision boundaries and classifies nonterminal runs as incomplete.
 3. Provide a narrow authoritative action mask or legality query if training needs to distinguish invalid actions from physical outcomes. Never approximate legality by distance alone.
 4. Record the **command sent**, the **authoritative state transition/outcome**, match/round identity, tick/sequence, arena and relevant configuration/version. Store stable IDs and numeric values; do not serialize live Nodes, object IDs, or mutable engine resources.
-5. Add schema/version validation, bounded local storage, and a way to export or discard generated data. Keep data generation offline and optional; it must not be required by regular gameplay.
+5. **Current:** versioned schema validation and bounded JSONL export accept only complete, authoritative matches. The scripted reference episodes are heuristic evaluation traces, not validated training data; assess their profile/action diversity and quality before any training use.
 
 ### Proposed record structure
 
-Each decision record should reference a match header and include:
+Each implemented schema-v2 episode records:
 
-- `schema_version`, game revision, policy version, arena ID, match seed, match ID.
-- Stable player IDs, match state, expected toucher, score/sets, and snapshot sequence/physics tick.
-- Versioned observation snapshot from `AI_DATA_DICTIONARY.md`.
-- Candidate set/action mask if one exists, selected strategic intent, and physical command.
-- Subsequent authoritative event(s): valid contact, fault, point/set/match result, or timeout/reset.
+- Schema versions, match and opposing-policy seeds, arena, configured/opposing profiles, controlled side, difficulty/style, and initial observation.
+- Stable player IDs, active state/expected toucher, score/sets, and physics-tick observations for each player's decision.
+- Selected intent, active reference priority, and exact submitted physical command.
+- Match duration, finish status/reason, and the final authoritative winner/sets from `MatchManager`.
+
+The local runner exports only complete, schema-valid episodes. Incomplete or discarded attempts are reported separately and never count as valid matches. The batch summary measures observed profile and action counts but intentionally does not issue a `training_ready` claim or enforce a training-diversity threshold.
 
 Partition train/validation/test by complete match or seed, not by adjacent frames from the same rally. Hold out arena layouts/configurations when measuring generalization. Avoid leaking future state or post-contact outcomes into observation features.
 
@@ -66,9 +154,11 @@ Partition train/validation/test by complete match or seed, not by adjacent frame
 
 - For supervised prediction, a labeled example may be a snapshot plus a later event/outcome at a defined horizon; specify the horizon and label version.
 - For RL, prefer one episode per complete match so scoring, set progression, and strategic recovery matter. A rally-level subtask can be used for diagnostics, but should not replace match-level evaluation.
-- Reset rally-local target, trajectory estimate, and one-shot command edges on `MatchManager.round_started`.
-- Initialize match-scoped adaptation memory on `coin_toss_completed`, which current `MatchManager` emits when `_start_new_match()` establishes a new match.
-- Retain only bounded, documented opponent statistics across points/sets; clear them on `match_ended` and any explicit new match.
+- **Current heuristic behavior:** `AIController` evaluates at 20 Hz. It clears rally-local command intent and decision state on `MatchManager.round_started`, starts opponent memory empty on activation and `coin_toss_completed`, retains its bounded 64-observation window across rounds/sets, and clears memory on deactivation or `match_ended`.
+- **Estimate limits:** movement/position/balloon-response rates are fractions of recent decision samples; jump/dash rates count detected transitions. They are coarse, cadence-dependent behavior summaries, not intent labels, personally identifying data, or model predictions. The adaptive style falls back to balanced until eight samples are available.
+- **Persistence:** current opponent memory exists only in process and is never serialized. A new match resets it even when the AI controller remains active.
+- **Current reference runner:** captures observations and exact submitted commands for both sides, resets one-shot intent at each round, and finalizes only from `match_ended`. Its reference styles are fixed utility weights or episode-seeded style selection, not learned behavior.
+- **Future training workflow:** partition by whole match/seed, report held-out evaluation metrics, and avoid treating frames from one match as independent samples.
 - Keep policy/RNG reset independent from `AudioManager` randomness and test every reset boundary for stale jump/dash edges or history leakage.
 
 ## Reward design for a future RL experiment
@@ -87,12 +177,12 @@ As an initial experiment, cap the **sum of all non-outcome shaping contributions
 
 ## Opponents and evaluation
 
-There are no current AI opponents. Build future evaluation baselines in this order:
+The defensive, aggressive, balanced, and variable scripted reference profiles are now available as a non-ML episode source. The playable GDScript utility policy remains the comparison baseline. Build additional evaluation baselines in this order:
 
-1. Deterministic stationary/waiting policy to exercise fault and match handling.
-2. Simple rule-based intercept/return policy as a transparent non-ML baseline.
-3. Mirrored policy/self-play only after the standalone baselines are stable.
-4. Held-out human-play traces, if available and consented to, as offline evaluation data only.
+1. Measure the current reference-profile mix, action diversity, completion rate, and record validity before calling any records suitable for supervised learning.
+2. Add held-out baseline comparison only after a trainer/evaluator exists and matches are split by whole seed/match.
+3. Consider mirrored self-play only after independent profile baselines are stable.
+4. Human-play traces are out of scope unless explicitly consented to; do not collect personal data.
 
 Evaluate over a fixed, recorded seed set and multiple arena configurations. Report match win rate with uncertainty, point/fault categories, valid return rate, average rally length, dash/jump usage, decision time, and invalid/stale command count. Compare every model to the hand-authored utility baseline and a no-learning ablation. Do not claim general skill from training reward or a few matches alone.
 

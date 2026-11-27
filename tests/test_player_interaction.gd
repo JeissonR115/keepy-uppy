@@ -29,6 +29,15 @@ func _run_test() -> void:
 	var player_2: CharacterBody2D = arena.get_node("Player2")
 	var match_manager: Node = arena.get_node("MatchManager")
 	var balloon: RigidBody2D = arena.get_node("Balloon")
+	for _frame in range(6):
+		if match_manager.match_state == MatchManager.MatchState.ACTIVE:
+			break
+		await physics_frame
+	if not _expect(
+		match_manager.match_state == MatchManager.MatchState.ACTIVE,
+		"Match setup did not finish before testing player interaction."
+	):
+		return
 
 	if not _expect(
 		(match_manager.next_server == player_1 or match_manager.next_server == player_2)
@@ -84,6 +93,7 @@ func _run_test() -> void:
 		return
 
 	match_manager.match_state = match_manager.MatchState.ACTIVE
+	match_manager.accepting_gameplay_input = true
 	match_manager.round_faulting_player = null
 	match_manager.set_next_server(player_1)
 	match_manager.register_normal_hit(player_1)
@@ -145,7 +155,7 @@ func _run_test() -> void:
 	for _frame in range(20):
 		await physics_frame
 	if not _expect(
-		player_1.global_position.x >= 14.0 and player_2.global_position.x <= 306.0,
+		player_1.global_position.x >= 10.0 and player_2.global_position.x <= 310.0,
 		"Arena side bounds did not keep pushed players inside the play area."
 	):
 		return

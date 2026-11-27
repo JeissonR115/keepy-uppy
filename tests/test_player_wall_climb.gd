@@ -28,6 +28,16 @@ func _run_test() -> void:
 
 	var arena: Node = main_scene.get_node("Arena")
 	var balloon: BalloonController = arena.get_node("Balloon")
+	var match_manager: MatchManager = arena.get_node("MatchManager")
+	for _frame in range(6):
+		if match_manager.match_state == MatchManager.MatchState.ACTIVE:
+			break
+		await physics_frame
+	if not _expect(
+		match_manager.match_state == MatchManager.MatchState.ACTIVE,
+		"Match setup did not finish before preparing the climb test."
+	):
+		return
 	balloon.prepare_for_round()
 	var player_1: CharacterBody2D = arena.get_node("Player1")
 	var player_2: CharacterBody2D = main_scene.get_node("Arena/Player2")

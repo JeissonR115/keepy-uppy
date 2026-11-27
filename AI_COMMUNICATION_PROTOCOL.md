@@ -2,7 +2,7 @@
 
 ## Status and current project
 
-This protocol is **proposed**; no AI transport or external inference dependency is currently present. The project has no Python worker, TCP/UDP/WebSocket client or server, ONNX runtime, GDExtension, AI process launcher, or AI protocol configuration.
+No external inference transport or runtime is present. The project has no Python inference worker, TCP/WebSocket action channel, ONNX runtime, GDExtension, or AI process launcher. An optional loopback-only UDP telemetry sender and read-only Python-standard-library dashboard sidecar are implemented; they are disabled by default and do not provide commands.
 
 The code does contain `AudioManager` multiplayer-aware dispatch, while the existing audio network test verifies the local `OfflineMultiplayerPeer`. This is gameplay audio compatibility, not a Python/AI bridge, and must not be repurposed as one.
 
@@ -15,10 +15,10 @@ The default game must continue working fully offline, with local two-player cont
 | In-process GDScript | **Recommended initial runtime and complete offline fallback.** | No transport, service, network permission, startup race, or packaging dependency; straightforward use of a typed observation snapshot. | Keep decision cost bounded and avoid policy code inside the physics owner. |
 | Python over loopback TCP | Optional research/local inference worker. | Easy to iterate on training and model tooling; TCP provides ordered byte delivery. | Requires worker lifecycle, stream framing, async I/O, schema validation, timeout/restart behavior, optional Python packaging, and Windows/Linux smoke tests. |
 | ONNX via GDExtension/plugin | Possible self-contained local inference after a runtime is selected. | Model inference can remain local without Python at runtime. | No ONNX runtime exists in the project; compatible Godot 4.7 extension builds, model opset, CPU/GPU behavior, licenses, and both target platforms must be verified. |
-| UDP | Optional dashboard telemetry only. | Low overhead; lost visualization snapshots are acceptable. | Not reliable or ordered; unsuitable for action commands that need matching sequence IDs and explicit failure handling. |
+| UDP | **Implemented optional dashboard telemetry only.** | Low overhead; lost visualization snapshots are acceptable. | Not reliable or ordered; unsuitable for action commands that need matching sequence IDs and explicit failure handling. |
 | WebSocket | Possible optional dashboard/browser stream, not the initial command channel. | Browser-friendly, bidirectional, can run locally. | Adds handshake/framing/lifecycle complexity and bidirectional input surface; must keep dashboard read-only and isolated from game commands. |
 
-Use the GDScript path as the recommended first implementation. If external inference is later justified, use a separately enabled loopback TCP worker with request/response semantics. Keep dashboard transport separate and read-only.
+Use the GDScript path as the current heuristic implementation. If external inference is later justified, use a separately enabled loopback TCP worker with request/response semantics. Keep dashboard transport separate and read-only.
 
 ## Proposed TCP protocol
 
@@ -82,4 +82,4 @@ Before enabling an external runtime, test clean/offline installations for both p
 
 ## Dashboard separation
 
-The independent dashboard must never share the action channel. A proposed 10 Hz loopback UDP telemetry stream is best-effort/read-only; packet loss or dashboard closure only drops visualization. If a browser dashboard later uses WebSocket, expose telemetry only and do not accept action payloads. See `AI_DASHBOARD_SPECIFICATION.md`.
+The dashboard never shares an action channel. The implemented sender publishes version-1 latest-value telemetry to `127.0.0.1:8766` at 10 Hz, capped at 1200 bytes. The separate sidecar binds UDP `127.0.0.1:8766` and HTTP `127.0.0.1:8767`; its browser interface only reads `/` and `GET /api/latest`. Malformed or out-of-order same-session snapshots are discarded, history is bounded, and stale data is labeled. Packet loss, dashboard closure, or receiver absence only drops visualization. See `AI_DASHBOARD_SPECIFICATION.md` for schema and launch steps.

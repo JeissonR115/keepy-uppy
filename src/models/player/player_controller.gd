@@ -78,7 +78,31 @@ func _ready() -> void:
 	dash_rescue_area.monitoring = false
 	dash_rescue_area.body_entered.connect(_on_dash_rescue_area_body_entered)
 
+
+func can_use_ai_input_source() -> bool:
+	return (
+		self == match_manager.player_2
+		and input_prefix == PlayerActionCatalog.PLAYER_TWO_PREFIX
+		and match_manager.match_mode == MatchManager.MatchMode.HUMAN_VS_AI
+	)
+
+
+func set_ai_input_source(source: PlayerInputSource) -> bool:
+	if not can_use_ai_input_source():
+		push_error("AI input is restricted to Player 2 in human-versus-AI mode.")
+		return false
+	if source is PlayerKeyboardInputSource:
+		push_error("AI input requires a non-keyboard input source.")
+		return false
+	return input_reader.set_source(source)
+
+
+func use_keyboard_input_source() -> void:
+	input_reader.use_keyboard_source()
+
+
 func reset_for_round(spawn_position: Vector2) -> void:
+	input_reader.reset_source()
 	global_position = spawn_position
 	velocity = Vector2.ZERO
 	movement_state = MovementState.NORMAL
@@ -412,7 +436,6 @@ func claim_dash_balloon_contact() -> bool:
 	if dash_rescue_hit:
 		return false
 	dash_rescue_hit = true
-	presentation.dash_trail_rescue_hit = true
 	return true
 
 func _update_footsteps(delta: float) -> void:

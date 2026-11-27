@@ -36,12 +36,23 @@ func _run_test() -> void:
 	balloon.max_hit_speed = balloon.max_dash_rescue_impulse
 	balloon.max_horizontal_speed = balloon.max_dash_rescue_impulse
 	var match_manager: Node = main_scene.get_node("Arena/MatchManager")
+	for _frame in range(6):
+		if match_manager.match_state == MatchManager.MatchState.ACTIVE:
+			break
+		await physics_frame
+	if not _expect(
+		match_manager.match_state == MatchManager.MatchState.ACTIVE,
+		"Match setup did not finish before preparing dash rescue."
+	):
+		return
 	var rescue_area: Area2D = player.get_node("DashRescueArea")
 	balloon.dash_rescued.connect(_on_dash_rescued)
 	player.global_position = Vector2(120, 90)
 	player.velocity = Vector2.ZERO
 	balloon.reset_round(Vector2(160, 90))
 	match_manager.set_next_server(player)
+	await physics_frame
+	balloon.arm_for_serve()
 
 	if not _expect(
 		not rescue_area.monitoring and player.get_node_or_null("PlayerHair") != null,
@@ -61,7 +72,12 @@ func _run_test() -> void:
 		return
 	for _frame in range(3):
 		await physics_frame
-	if not _expect(rescue_count == 1, "The active dash zone did not rescue the balloon exactly once."):
+	if not _expect(
+		rescue_count == 1,
+		"The active dash zone did not rescue the balloon exactly once: count=%s player=%s balloon=%s direction=%s." % [
+			rescue_count, player.global_position, balloon.global_position, player.dash_direction
+		]
+	):
 		return
 	if not _expect(
 		rescued_direction.x > 0.9 and absf(rescued_direction.y) < 0.3,

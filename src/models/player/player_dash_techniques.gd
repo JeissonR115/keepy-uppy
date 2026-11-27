@@ -71,7 +71,7 @@ static func try_corner_correction(
 	if player.get_slide_collision_count() == 0:
 		return false
 	var perpendicular := Vector2(-dash_direction.y, dash_direction.x)
-	var forward_step := dash_direction * minf(previous_velocity.length() * delta, 1.0)
+	var forward_step := dash_direction * previous_velocity.length() * delta
 	for offset in range(1, int(correction_distance) + 1):
 		for direction in [-1.0, 1.0]:
 			var correction: Vector2 = perpendicular * offset * direction

@@ -309,14 +309,14 @@ func _run_test() -> void:
 	var corner_obstacle := StaticBody2D.new()
 	corner_obstacle.collision_layer = 1
 	corner_obstacle.collision_mask = 0
-	corner_obstacle.position = Vector2(210, 115)
+	corner_obstacle.position = Vector2(220, 115)
 	var corner_shape := CollisionShape2D.new()
 	var corner_rectangle := RectangleShape2D.new()
-	corner_rectangle.size = Vector2(100, 50)
+	corner_rectangle.size = Vector2(40, 50)
 	corner_shape.shape = corner_rectangle
 	corner_obstacle.add_child(corner_shape)
 	main_scene.get_node("Arena").add_child(corner_obstacle)
-	player.reset_for_round(Vector2(130, 78.0))
+	player.reset_for_round(Vector2(180, 84.0))
 	for _frame in range(2):
 		await physics_frame
 	Input.action_press("player_1_right")
@@ -324,25 +324,31 @@ func _run_test() -> void:
 	var corner_dash_started := false
 	var corner_contact_y := 0.0
 	var corner_contact_observed := false
+	var corner_obstacle_collision_observed := false
 	for _frame in range(18):
 		await physics_frame
 		if player.is_dashing or player.dash_freeze_timer > 0.0:
 			corner_dash_started = true
-			if not corner_contact_observed and player.global_position.x >= 150.0:
+			if not corner_contact_observed and player.global_position.x >= 190.0:
 				corner_contact_y = player.global_position.y
 				corner_contact_observed = true
+			for collision_index in player.get_slide_collision_count():
+				if player.get_slide_collision(collision_index).get_collider() == corner_obstacle:
+					corner_obstacle_collision_observed = true
 		elif corner_dash_started:
 			break
 	if not _expect(
 		corner_dash_started
 		and corner_contact_observed
-		and player.global_position.x > 160.0
+		and corner_obstacle_collision_observed
+		and player.global_position.x > 200.0
 		and player.global_position.y < corner_contact_y
 		and player.global_position.y
 		>= corner_contact_y - MovementConstants.DASH_CORNER_CORRECTION - 0.5,
-		"Dash did not travel around a corner using approximately 4 px of correction: started=%s contact=%s contact_y=%s end=%s velocity=%s dashing=%s." % [
-			corner_dash_started, corner_contact_observed, corner_contact_y,
-			player.global_position, player.velocity, player.is_dashing
+		"Dash did not travel around a corner using approximately 4 px of correction: started=%s contact=%s obstacle_collision=%s contact_y=%s end=%s velocity=%s dashing=%s." % [
+			corner_dash_started, corner_contact_observed,
+			corner_obstacle_collision_observed, corner_contact_y, player.global_position,
+			player.velocity, player.is_dashing
 		]
 	):
 		return

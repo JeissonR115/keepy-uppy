@@ -33,6 +33,15 @@ func _run_test() -> void:
 	balloon.body_entered.connect(func(body: Node) -> void: entered_bodies.append("%s:%s" % [body.name, body.get_groups()]))
 	match_manager.round_intermission = 0.05
 	match_manager.restart_match()
+	for _frame in range(6):
+		if match_manager.match_state == MatchManager.MatchState.ACTIVE:
+			break
+		await physics_frame
+	if not _expect(
+		match_manager.match_state == MatchManager.MatchState.ACTIVE,
+		"Match setup did not finish before preparing surface interactions."
+	):
+		return
 
 	balloon.reset_round(Vector2(88, 90))
 	balloon.gravity_scale = 0.0

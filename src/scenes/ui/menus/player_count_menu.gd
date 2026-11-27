@@ -6,6 +6,7 @@ signal audio_settings_requested
 
 const PLAYER_COUNT_OPTIONS: Array[String] = [
 	"2 PLAYERS",
+	"PLAY VS AI",
 	"KEYBOARD CONTROLS",
 	"AUDIO SETTINGS",
 ]
@@ -26,6 +27,7 @@ const PLAYER_COUNT_OPTIONS: Array[String] = [
 @onready var back_level_button: Button = $LevelPanel/Content/BackButton
 @onready var menu_buttons: Array[Button] = [
 	$Panel/MenuScroll/Margins/Content/TwoPlayersButton,
+	$Panel/MenuScroll/Margins/Content/PlayAIButton,
 	$Panel/MenuScroll/Margins/Content/ControlsButton,
 	$Panel/MenuScroll/Margins/Content/AudioSettingsButton,
 ]
@@ -35,6 +37,7 @@ var arena_entries: Array[ArenaData] = []
 
 var selected_index: int = 0
 var showing_levels: bool = false
+var selected_match_mode: MatchManager.MatchMode = MatchManager.MatchMode.LOCAL_TWO_PLAYER
 
 
 func _ready() -> void:
@@ -45,8 +48,9 @@ func _ready() -> void:
 	keyboard_navigator.confirmed.connect(_confirm_selection)
 	keyboard_navigator.cancelled.connect(_cancel_level_selection)
 	menu_buttons[0].pressed.connect(_select_local_match)
-	menu_buttons[1].pressed.connect(_open_controls)
-	menu_buttons[2].pressed.connect(_open_audio_settings)
+	menu_buttons[1].pressed.connect(_select_ai_match)
+	menu_buttons[2].pressed.connect(_open_controls)
+	menu_buttons[3].pressed.connect(_open_audio_settings)
 	back_level_button.pressed.connect(_cancel_level_selection)
 	_populate_arena_options()
 	level_panel.visible = false
@@ -119,6 +123,8 @@ func _confirm_selection() -> void:
 	elif selected_index == 0:
 		_select_local_match()
 	elif selected_index == 1:
+		_select_ai_match()
+	elif selected_index == 2:
 		_open_controls()
 	else:
 		_open_audio_settings()
@@ -141,6 +147,17 @@ func _open_audio_settings() -> void:
 
 
 func _select_local_match() -> void:
+	if not match_manager.set_match_mode(MatchManager.MatchMode.LOCAL_TWO_PLAYER):
+		return
+	selected_match_mode = MatchManager.MatchMode.LOCAL_TWO_PLAYER
+	audio_manager.call("play", "menu_select")
+	_show_arena_selection()
+
+
+func _select_ai_match() -> void:
+	if not match_manager.set_match_mode(MatchManager.MatchMode.HUMAN_VS_AI):
+		return
+	selected_match_mode = MatchManager.MatchMode.HUMAN_VS_AI
 	audio_manager.call("play", "menu_select")
 	_show_arena_selection()
 
@@ -159,6 +176,12 @@ func _select_level(level_id: String) -> void:
 		return
 	if not level_manager.select_arena(level_id):
 		return
+	var ai_controller: AIController = get_parent().get_node("Arena/AIController")
+	if selected_match_mode == MatchManager.MatchMode.HUMAN_VS_AI:
+		if not ai_controller.activate():
+			return
+	else:
+		ai_controller.deactivate()
 	audio_manager.call("play", "menu_select")
 	match_manager.restart_match()
 	audio_manager.call("play_match_music")
