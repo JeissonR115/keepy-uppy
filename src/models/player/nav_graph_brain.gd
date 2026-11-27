@@ -123,6 +123,17 @@ func decide(_delta: float) -> CPUIntent:
 				action_started = true
 			elif not action_started and expected_direction != 0.0:
 				intent.horizontal = -expected_direction
+		"CLIMB":
+			var climb_direction: float = player._climbable_wall_direction_within(
+				MovementConstants.CLIMB_CHECK_DIST
+			)
+			var expected_climb_direction := _wall_direction_for_side(
+				graph.get_wall_side(from_id)
+			)
+			if climb_direction == expected_climb_direction:
+				intent.grab = true
+				intent.up = target_position.y < player.global_position.y - ARRIVAL_RADIUS
+				intent.down = target_position.y > player.global_position.y + ARRIVAL_RADIUS
 	return intent
 
 

@@ -20,6 +20,8 @@ class ProbeBrain:
 	var start_wall_side: String
 	var wall_start_checked: bool = false
 	var wall_start_valid: bool = false
+	var climb_start_checked: bool = false
+	var climb_start_valid: bool = false
 	var action_started: bool = false
 
 
@@ -87,6 +89,24 @@ class ProbeBrain:
 				intent.horizontal = wall_direction
 				intent.jump = true
 				action_started = true
+		elif movement == "climb":
+			if not climb_start_checked:
+				climb_start_checked = true
+				var wall_direction: float = player._climbable_wall_direction_within(
+					MovementConstants.CLIMB_CHECK_DIST
+				)
+				var expected_direction := CPUMovementProbe._wall_direction_for_side(
+					start_wall_side
+				)
+				climb_start_valid = (
+					start_kind == "wall_contact"
+					and wall_direction == expected_direction
+				)
+			if climb_start_valid:
+				intent.grab = true
+				intent.up = target.y < player.global_position.y - 1.0
+				intent.down = target.y > player.global_position.y + 1.0
+				action_started = true
 		return intent
 
 
@@ -103,7 +123,15 @@ static func run(
 	request: Dictionary
 ) -> Dictionary:
 	var movement := str(request.get("movement", ""))
-	if movement not in ["walk", "jump", "dash", "fall", "drop_through", "wall_jump"]:
+	if movement not in [
+		"walk",
+		"jump",
+		"dash",
+		"fall",
+		"drop_through",
+		"wall_jump",
+		"climb",
+	]:
 		push_error("Unsupported movement probe action '%s'." % movement)
 		return {}
 	var viewport := SubViewport.new()
@@ -186,7 +214,14 @@ static func run(
 		if probe_brain.action_started and action_start_frame < 0:
 			action_start_frame = Engine.get_physics_frames()
 		if action_start_frame < 0:
-			if movement == "wall_jump" and probe_brain.wall_start_checked:
+			if (
+				movement == "wall_jump"
+				and probe_brain.wall_start_checked
+			) or (
+				movement == "climb"
+				and probe_brain.climb_start_checked
+				and not probe_brain.climb_start_valid
+			):
 				break
 			continue
 		if target_kind == "wall_contact" and has_target:
@@ -236,6 +271,7 @@ static func run(
 		"start_kind": start_kind,
 		"start_wall_side": start_wall_side,
 		"start_wall_contact": probe_brain.wall_start_valid,
+		"start_climb_contact": probe_brain.climb_start_valid,
 		"final_wall_direction": final_wall_direction,
 		"action_started": probe_brain.action_started,
 		"landed": landed,

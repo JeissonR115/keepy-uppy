@@ -1,802 +1,1388 @@
 {
 	"edges": [
 		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 1,
-			"to": 2
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.35,
-			"from": 1,
-			"to": 3
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.283333333333333,
-			"from": 1,
-			"to": 4
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.233333333333333,
-			"from": 1,
-			"to": 5
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.216666666666667,
-			"from": 1,
-			"to": 6
-		},
-		{
-			"action": "JUMP",
-			"cost": 1.15,
-			"from": 1,
-			"to": 7
-		},
-		{
-			"action": "JUMP",
-			"cost": 1.23333333333333,
-			"from": 1,
-			"to": 8
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 2,
-			"to": 1
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.35,
-			"from": 2,
-			"to": 3
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.283333333333333,
-			"from": 2,
-			"to": 4
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.233333333333333,
-			"from": 2,
-			"to": 5
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.2,
-			"from": 2,
-			"to": 6
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.1,
-			"from": 2,
-			"to": 7
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.0833333333333333,
-			"from": 2,
-			"to": 8
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 2,
-			"to": 10
-		},
-		{
-			"action": "FALL",
-			"cost": 0.666666666666667,
-			"from": 9,
-			"to": 1
-		},
-		{
-			"action": "FALL",
-			"cost": 0.666666666666667,
-			"from": 9,
-			"to": 2
-		},
-		{
-			"action": "FALL",
-			"cost": 0.466666666666667,
-			"from": 9,
-			"to": 11
-		},
-		{
-			"action": "FALL",
-			"cost": 0.466666666666667,
-			"from": 9,
-			"to": 13
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 10,
-			"to": 2
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 10,
-			"to": 12
-		},
-		{
-			"action": "DASH",
-			"cost": 0.616666666666667,
-			"from": 11,
-			"to": 9
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 11,
-			"to": 12
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 11,
-			"to": 13
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 11,
-			"to": 14
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 12,
-			"to": 10
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.733333333333333,
-			"from": 12,
-			"to": 11
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 12,
-			"to": 14
-		},
-		{
-			"action": "DASH",
-			"cost": 0.566666666666667,
-			"from": 13,
-			"to": 9
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 13,
-			"to": 11
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 13,
-			"to": 12
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 13,
-			"to": 14
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 13,
-			"to": 15
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 13,
-			"to": 16
-		},
-		{
-			"action": "JUMP",
-			"cost": 1.03333333333333,
-			"from": 14,
-			"to": 11
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 14,
-			"to": 12
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.733333333333333,
-			"from": 14,
-			"to": 13
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 14,
-			"to": 16
-		},
-		{
-			"action": "DASH",
-			"cost": 0.483333333333333,
-			"from": 15,
-			"to": 9
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 15,
-			"to": 13
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 15,
-			"to": 14
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 15,
-			"to": 16
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 15,
-			"to": 17
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 15,
-			"to": 18
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 16,
-			"to": 14
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.733333333333333,
-			"from": 16,
-			"to": 15
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 16,
-			"to": 18
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 17,
-			"to": 15
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 17,
-			"to": 16
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 17,
-			"to": 18
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 17,
-			"to": 19
-		},
-		{
-			"action": "FALL",
-			"cost": 0.416666666666667,
-			"from": 17,
-			"to": 20
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 18,
-			"to": 16
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.733333333333333,
-			"from": 18,
-			"to": 17
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 18,
-			"to": 19
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 19,
-			"to": 18
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 19,
-			"to": 20
-		},
-		{
-			"action": "DASH",
-			"cost": 0.45,
-			"from": 19,
-			"to": 22
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 20,
-			"to": 19
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 20,
-			"to": 21
-		},
-		{
-			"action": "DASH",
-			"cost": 0.45,
-			"from": 21,
-			"to": 17
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 21,
-			"to": 20
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 21,
-			"to": 23
-		},
-		{
-			"action": "FALL",
-			"cost": 0.416666666666667,
-			"from": 22,
-			"to": 20
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 22,
-			"to": 21
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 22,
-			"to": 23
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 22,
-			"to": 24
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 22,
-			"to": 25
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 23,
-			"to": 21
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.733333333333333,
-			"from": 23,
-			"to": 22
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 23,
-			"to": 25
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 24,
-			"to": 22
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 24,
-			"to": 23
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 24,
-			"to": 25
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 24,
-			"to": 26
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 24,
-			"to": 27
-		},
-		{
-			"action": "DASH",
-			"cost": 0.483333333333333,
-			"from": 24,
-			"to": 33
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 25,
-			"to": 23
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.733333333333333,
-			"from": 25,
-			"to": 24
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 25,
-			"to": 27
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 26,
-			"to": 24
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 26,
-			"to": 25
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 26,
-			"to": 27
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 26,
-			"to": 28
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 26,
-			"to": 29
-		},
-		{
-			"action": "DASH",
-			"cost": 0.2,
-			"from": 26,
-			"to": 30
-		},
-		{
-			"action": "DASH",
-			"cost": 0.166666666666667,
-			"from": 26,
-			"to": 31
-		},
-		{
-			"action": "DASH",
-			"cost": 0.166666666666667,
-			"from": 26,
-			"to": 32
-		},
-		{
-			"action": "DASH",
-			"cost": 0.566666666666667,
-			"from": 26,
-			"to": 33
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 27,
-			"to": 25
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.733333333333333,
-			"from": 27,
-			"to": 26
-		},
-		{
-			"action": "JUMP",
-			"cost": 1.03333333333333,
-			"from": 27,
-			"to": 28
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 27,
-			"to": 29
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.333333333333333,
-			"from": 27,
-			"to": 30
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.283333333333333,
-			"from": 27,
-			"to": 31
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.233333333333333,
-			"from": 27,
-			"to": 32
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 28,
-			"to": 26
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 28,
-			"to": 27
-		},
-		{
-			"action": "DROP_THROUGH",
-			"cost": 0.3,
-			"from": 28,
-			"to": 29
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.133333333333333,
-			"from": 28,
-			"to": 30
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.0833333333333333,
-			"from": 28,
-			"to": 31
-		},
-		{
-			"action": "JUMP",
+			"action": "CLIMB",
 			"cost": 0.0666666666666667,
-			"from": 28,
-			"to": 32
+			"from": 1,
+			"to": 2
 		},
 		{
-			"action": "DASH",
-			"cost": 0.616666666666667,
-			"from": 28,
-			"to": 33
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 2,
+			"to": 1
 		},
 		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 29,
-			"to": 27
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 2,
+			"to": 3
 		},
 		{
-			"action": "JUMP",
-			"cost": 0.733333333333333,
-			"from": 29,
-			"to": 28
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 3,
+			"to": 2
 		},
 		{
-			"action": "JUMP",
-			"cost": 0.333333333333333,
-			"from": 29,
-			"to": 30
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 3,
+			"to": 4
 		},
 		{
-			"action": "JUMP",
-			"cost": 0.283333333333333,
-			"from": 29,
-			"to": 31
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 4,
+			"to": 3
 		},
 		{
-			"action": "JUMP",
-			"cost": 0.233333333333333,
-			"from": 29,
-			"to": 32
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 4,
+			"to": 5
 		},
 		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 29,
-			"to": 34
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 5,
+			"to": 4
 		},
 		{
-			"action": "FALL",
-			"cost": 0.466666666666667,
-			"from": 33,
-			"to": 26
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 5,
+			"to": 6
 		},
 		{
-			"action": "FALL",
-			"cost": 0.466666666666667,
-			"from": 33,
-			"to": 28
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 6,
+			"to": 5
 		},
 		{
-			"action": "FALL",
-			"cost": 0.666666666666667,
-			"from": 33,
-			"to": 35
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 6,
+			"to": 7
 		},
 		{
-			"action": "FALL",
-			"cost": 0.666666666666667,
-			"from": 33,
-			"to": 36
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 7,
+			"to": 6
 		},
 		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 34,
-			"to": 29
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 7,
+			"to": 8
 		},
 		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 34,
-			"to": 35
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 8,
+			"to": 7
 		},
 		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 35,
-			"to": 34
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 8,
+			"to": 9
 		},
 		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 35,
-			"to": 36
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 9,
+			"to": 8
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 9,
+			"to": 10
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 10,
+			"to": 9
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 10,
+			"to": 11
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 11,
+			"to": 10
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 11,
+			"to": 12
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 12,
+			"to": 11
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 12,
+			"to": 13
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 13,
+			"to": 12
 		},
 		{
 			"action": "JUMP",
 			"cost": 0.35,
-			"from": 35,
-			"to": 42
+			"from": 14,
+			"to": 6
 		},
 		{
 			"action": "JUMP",
 			"cost": 0.283333333333333,
-			"from": 35,
-			"to": 43
+			"from": 14,
+			"to": 7
 		},
 		{
 			"action": "JUMP",
 			"cost": 0.233333333333333,
-			"from": 35,
-			"to": 44
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.233333333333333,
-			"from": 35,
-			"to": 45
-		},
-		{
-			"action": "JUMP",
-			"cost": 1.06666666666667,
-			"from": 35,
-			"to": 46
-		},
-		{
-			"action": "JUMP",
-			"cost": 1.15,
-			"from": 35,
-			"to": 47
-		},
-		{
-			"action": "JUMP",
-			"cost": 1.23333333333333,
-			"from": 35,
-			"to": 48
-		},
-		{
-			"action": "WALK",
-			"cost": 0.133333333333333,
-			"from": 36,
-			"to": 35
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.35,
-			"from": 36,
-			"to": 42
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.283333333333333,
-			"from": 36,
-			"to": 43
-		},
-		{
-			"action": "JUMP",
-			"cost": 0.233333333333333,
-			"from": 36,
-			"to": 44
+			"from": 14,
+			"to": 8
 		},
 		{
 			"action": "JUMP",
 			"cost": 0.2,
-			"from": 36,
-			"to": 45
+			"from": 14,
+			"to": 9
 		},
 		{
 			"action": "JUMP",
 			"cost": 0.15,
+			"from": 14,
+			"to": 10
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.1,
+			"from": 14,
+			"to": 11
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.1,
+			"from": 14,
+			"to": 12
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 14,
+			"to": 15
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.35,
+			"from": 14,
+			"to": 16
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.283333333333333,
+			"from": 14,
+			"to": 17
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.233333333333333,
+			"from": 14,
+			"to": 18
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.216666666666667,
+			"from": 14,
+			"to": 19
+		},
+		{
+			"action": "JUMP",
+			"cost": 1.15,
+			"from": 14,
+			"to": 20
+		},
+		{
+			"action": "JUMP",
+			"cost": 1.23333333333333,
+			"from": 14,
+			"to": 21
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.35,
+			"from": 15,
+			"to": 6
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.283333333333333,
+			"from": 15,
+			"to": 7
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.233333333333333,
+			"from": 15,
+			"to": 8
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.233333333333333,
+			"from": 15,
+			"to": 9
+		},
+		{
+			"action": "JUMP",
+			"cost": 1.06666666666667,
+			"from": 15,
+			"to": 10
+		},
+		{
+			"action": "JUMP",
+			"cost": 1.15,
+			"from": 15,
+			"to": 11
+		},
+		{
+			"action": "JUMP",
+			"cost": 1.23333333333333,
+			"from": 15,
+			"to": 12
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 15,
+			"to": 14
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.35,
+			"from": 15,
+			"to": 16
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.283333333333333,
+			"from": 15,
+			"to": 17
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.233333333333333,
+			"from": 15,
+			"to": 18
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.2,
+			"from": 15,
+			"to": 19
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.1,
+			"from": 15,
+			"to": 20
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.0833333333333333,
+			"from": 15,
+			"to": 21
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 15,
+			"to": 23
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 16,
+			"to": 17
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 17,
+			"to": 16
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 17,
+			"to": 18
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 18,
+			"to": 17
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 18,
+			"to": 19
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 19,
+			"to": 18
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.2,
+			"from": 19,
+			"to": 20
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.333333333333333,
+			"from": 20,
+			"to": 19
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 20,
+			"to": 21
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 21,
+			"to": 20
+		},
+		{
+			"action": "FALL",
+			"cost": 0.666666666666667,
+			"from": 22,
+			"to": 14
+		},
+		{
+			"action": "FALL",
+			"cost": 0.666666666666667,
+			"from": 22,
+			"to": 15
+		},
+		{
+			"action": "FALL",
+			"cost": 0.466666666666667,
+			"from": 22,
+			"to": 24
+		},
+		{
+			"action": "FALL",
+			"cost": 0.466666666666667,
+			"from": 22,
+			"to": 26
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 23,
+			"to": 15
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 23,
+			"to": 25
+		},
+		{
+			"action": "DASH",
+			"cost": 0.616666666666667,
+			"from": 24,
+			"to": 22
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 24,
+			"to": 25
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 24,
+			"to": 26
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 24,
+			"to": 27
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 25,
+			"to": 23
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.733333333333333,
+			"from": 25,
+			"to": 24
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 25,
+			"to": 27
+		},
+		{
+			"action": "DASH",
+			"cost": 0.566666666666667,
+			"from": 26,
+			"to": 22
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 26,
+			"to": 24
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 26,
+			"to": 25
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 26,
+			"to": 27
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 26,
+			"to": 28
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 26,
+			"to": 29
+		},
+		{
+			"action": "JUMP",
+			"cost": 1.03333333333333,
+			"from": 27,
+			"to": 24
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 27,
+			"to": 25
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.733333333333333,
+			"from": 27,
+			"to": 26
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 27,
+			"to": 29
+		},
+		{
+			"action": "DASH",
+			"cost": 0.483333333333333,
+			"from": 28,
+			"to": 22
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 28,
+			"to": 26
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 28,
+			"to": 27
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 28,
+			"to": 29
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 28,
+			"to": 30
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 28,
+			"to": 31
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 29,
+			"to": 27
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.733333333333333,
+			"from": 29,
+			"to": 28
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 29,
+			"to": 31
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 30,
+			"to": 28
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 30,
+			"to": 29
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 30,
+			"to": 31
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 30,
+			"to": 32
+		},
+		{
+			"action": "FALL",
+			"cost": 0.416666666666667,
+			"from": 30,
+			"to": 33
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 31,
+			"to": 29
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.733333333333333,
+			"from": 31,
+			"to": 30
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 31,
+			"to": 32
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 32,
+			"to": 31
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 32,
+			"to": 33
+		},
+		{
+			"action": "DASH",
+			"cost": 0.45,
+			"from": 32,
+			"to": 35
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 33,
+			"to": 32
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 33,
+			"to": 34
+		},
+		{
+			"action": "DASH",
+			"cost": 0.45,
+			"from": 34,
+			"to": 30
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 34,
+			"to": 33
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 34,
+			"to": 36
+		},
+		{
+			"action": "FALL",
+			"cost": 0.416666666666667,
+			"from": 35,
+			"to": 33
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 35,
+			"to": 34
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 35,
+			"to": 36
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 35,
+			"to": 37
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 35,
+			"to": 38
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
 			"from": 36,
+			"to": 34
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.733333333333333,
+			"from": 36,
+			"to": 35
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 36,
+			"to": 38
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 37,
+			"to": 35
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 37,
+			"to": 36
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 37,
+			"to": 38
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 37,
+			"to": 39
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 37,
+			"to": 40
+		},
+		{
+			"action": "DASH",
+			"cost": 0.483333333333333,
+			"from": 37,
 			"to": 46
 		},
 		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 38,
+			"to": 36
+		},
+		{
 			"action": "JUMP",
-			"cost": 0.1,
-			"from": 36,
+			"cost": 0.733333333333333,
+			"from": 38,
+			"to": 37
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 38,
+			"to": 40
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 39,
+			"to": 37
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 39,
+			"to": 38
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 39,
+			"to": 40
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 39,
+			"to": 41
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 39,
+			"to": 42
+		},
+		{
+			"action": "DASH",
+			"cost": 0.2,
+			"from": 39,
+			"to": 43
+		},
+		{
+			"action": "DASH",
+			"cost": 0.166666666666667,
+			"from": 39,
+			"to": 44
+		},
+		{
+			"action": "DASH",
+			"cost": 0.166666666666667,
+			"from": 39,
+			"to": 45
+		},
+		{
+			"action": "DASH",
+			"cost": 0.566666666666667,
+			"from": 39,
+			"to": 46
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 40,
+			"to": 38
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.733333333333333,
+			"from": 40,
+			"to": 39
+		},
+		{
+			"action": "JUMP",
+			"cost": 1.03333333333333,
+			"from": 40,
+			"to": 41
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 40,
+			"to": 42
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.333333333333333,
+			"from": 40,
+			"to": 43
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.283333333333333,
+			"from": 40,
+			"to": 44
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.233333333333333,
+			"from": 40,
+			"to": 45
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 41,
+			"to": 39
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 41,
+			"to": 40
+		},
+		{
+			"action": "DROP_THROUGH",
+			"cost": 0.3,
+			"from": 41,
+			"to": 42
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.133333333333333,
+			"from": 41,
+			"to": 43
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.0833333333333333,
+			"from": 41,
+			"to": 44
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.0666666666666667,
+			"from": 41,
+			"to": 45
+		},
+		{
+			"action": "DASH",
+			"cost": 0.616666666666667,
+			"from": 41,
+			"to": 46
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 42,
+			"to": 40
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.733333333333333,
+			"from": 42,
+			"to": 41
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.333333333333333,
+			"from": 42,
+			"to": 43
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.283333333333333,
+			"from": 42,
+			"to": 44
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.233333333333333,
+			"from": 42,
+			"to": 45
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 42,
 			"to": 47
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 43,
+			"to": 44
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 44,
+			"to": 43
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 44,
+			"to": 45
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 45,
+			"to": 44
+		},
+		{
+			"action": "FALL",
+			"cost": 0.466666666666667,
+			"from": 46,
+			"to": 39
+		},
+		{
+			"action": "FALL",
+			"cost": 0.466666666666667,
+			"from": 46,
+			"to": 41
+		},
+		{
+			"action": "FALL",
+			"cost": 0.666666666666667,
+			"from": 46,
+			"to": 48
+		},
+		{
+			"action": "FALL",
+			"cost": 0.666666666666667,
+			"from": 46,
+			"to": 49
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 47,
+			"to": 42
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 47,
+			"to": 48
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 48,
+			"to": 47
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 48,
+			"to": 49
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.35,
+			"from": 48,
+			"to": 55
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.283333333333333,
+			"from": 48,
+			"to": 56
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.233333333333333,
+			"from": 48,
+			"to": 57
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.233333333333333,
+			"from": 48,
+			"to": 58
+		},
+		{
+			"action": "JUMP",
+			"cost": 1.06666666666667,
+			"from": 48,
+			"to": 59
+		},
+		{
+			"action": "JUMP",
+			"cost": 1.15,
+			"from": 48,
+			"to": 60
+		},
+		{
+			"action": "JUMP",
+			"cost": 1.23333333333333,
+			"from": 48,
+			"to": 61
+		},
+		{
+			"action": "WALK",
+			"cost": 0.133333333333333,
+			"from": 49,
+			"to": 48
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.35,
+			"from": 49,
+			"to": 55
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.283333333333333,
+			"from": 49,
+			"to": 56
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.233333333333333,
+			"from": 49,
+			"to": 57
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.2,
+			"from": 49,
+			"to": 58
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.15,
+			"from": 49,
+			"to": 59
 		},
 		{
 			"action": "JUMP",
 			"cost": 0.1,
-			"from": 36,
-			"to": 48
+			"from": 49,
+			"to": 60
+		},
+		{
+			"action": "JUMP",
+			"cost": 0.1,
+			"from": 49,
+			"to": 61
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 50,
+			"to": 51
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 51,
+			"to": 50
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 51,
+			"to": 52
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 52,
+			"to": 51
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 52,
+			"to": 53
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 53,
+			"to": 52
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 53,
+			"to": 54
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 54,
+			"to": 53
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 54,
+			"to": 55
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 55,
+			"to": 54
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 55,
+			"to": 56
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 56,
+			"to": 55
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 56,
+			"to": 57
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 57,
+			"to": 56
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 57,
+			"to": 58
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 58,
+			"to": 57
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 58,
+			"to": 59
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 59,
+			"to": 58
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 59,
+			"to": 60
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 60,
+			"to": 59
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 60,
+			"to": 61
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 61,
+			"to": 60
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0666666666666667,
+			"from": 61,
+			"to": 62
+		},
+		{
+			"action": "CLIMB",
+			"cost": 0.0833333333333333,
+			"from": 62,
+			"to": 61
 		}
 	],
 	"level": "classic",
 	"nodes": [
 		{
 			"id": 1,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 18.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 2,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 29.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 3,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 40.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 4,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 51.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 5,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 62.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 6,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 73.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 7,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 84.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 8,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 95.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 9,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 106.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 10,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 117.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 11,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 128.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 12,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 139.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 13,
+			"kind": "wall_contact",
+			"one_way": false,
+			"position": {
+				"x": 11.25,
+				"y": 150.0
+			},
+			"wall_side": "right"
+		},
+		{
+			"id": 14,
 			"kind": "support",
 			"one_way": false,
 			"position": {
@@ -805,7 +1391,7 @@
 			}
 		},
 		{
-			"id": 2,
+			"id": 15,
 			"kind": "support",
 			"one_way": false,
 			"position": {
@@ -814,7 +1400,7 @@
 			}
 		},
 		{
-			"id": 3,
+			"id": 16,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -824,7 +1410,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 4,
+			"id": 17,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -834,7 +1420,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 5,
+			"id": 18,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -844,7 +1430,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 6,
+			"id": 19,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -854,7 +1440,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 7,
+			"id": 20,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -864,7 +1450,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 8,
+			"id": 21,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -874,7 +1460,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 9,
+			"id": 22,
 			"kind": "support",
 			"one_way": false,
 			"position": {
@@ -883,7 +1469,7 @@
 			}
 		},
 		{
-			"id": 10,
+			"id": 23,
 			"kind": "support",
 			"one_way": false,
 			"position": {
@@ -892,128 +1478,11 @@
 			}
 		},
 		{
-			"id": 11,
-			"kind": "support",
-			"one_way": true,
-			"position": {
-				"x": 72.7777786254883,
-				"y": 104.000007629395
-			}
-		},
-		{
-			"id": 12,
-			"kind": "support",
-			"one_way": false,
-			"position": {
-				"x": 72.7777786254883,
-				"y": 152.0
-			}
-		},
-		{
-			"id": 13,
-			"kind": "support",
-			"one_way": true,
-			"position": {
-				"x": 90.2222213745117,
-				"y": 104.000007629395
-			}
-		},
-		{
-			"id": 14,
-			"kind": "support",
-			"one_way": false,
-			"position": {
-				"x": 90.2222213745117,
-				"y": 152.0
-			}
-		},
-		{
-			"id": 15,
-			"kind": "support",
-			"one_way": true,
-			"position": {
-				"x": 107.666664123535,
-				"y": 104.000007629395
-			}
-		},
-		{
-			"id": 16,
-			"kind": "support",
-			"one_way": false,
-			"position": {
-				"x": 107.666664123535,
-				"y": 152.0
-			}
-		},
-		{
-			"id": 17,
-			"kind": "support",
-			"one_way": true,
-			"position": {
-				"x": 125.111114501953,
-				"y": 104.000007629395
-			}
-		},
-		{
-			"id": 18,
-			"kind": "support",
-			"one_way": false,
-			"position": {
-				"x": 125.111114501953,
-				"y": 152.0
-			}
-		},
-		{
-			"id": 19,
-			"kind": "support",
-			"one_way": false,
-			"position": {
-				"x": 142.555557250977,
-				"y": 152.0
-			}
-		},
-		{
-			"id": 20,
-			"kind": "support",
-			"one_way": false,
-			"position": {
-				"x": 160.0,
-				"y": 152.0
-			}
-		},
-		{
-			"id": 21,
-			"kind": "support",
-			"one_way": false,
-			"position": {
-				"x": 177.444442749023,
-				"y": 152.0
-			}
-		},
-		{
-			"id": 22,
-			"kind": "support",
-			"one_way": true,
-			"position": {
-				"x": 194.888885498047,
-				"y": 104.000007629395
-			}
-		},
-		{
-			"id": 23,
-			"kind": "support",
-			"one_way": false,
-			"position": {
-				"x": 194.888885498047,
-				"y": 152.0
-			}
-		},
-		{
 			"id": 24,
 			"kind": "support",
 			"one_way": true,
 			"position": {
-				"x": 212.33332824707,
+				"x": 72.7777786254883,
 				"y": 104.000007629395
 			}
 		},
@@ -1022,7 +1491,7 @@
 			"kind": "support",
 			"one_way": false,
 			"position": {
-				"x": 212.33332824707,
+				"x": 72.7777786254883,
 				"y": 152.0
 			}
 		},
@@ -1031,7 +1500,7 @@
 			"kind": "support",
 			"one_way": true,
 			"position": {
-				"x": 229.777770996094,
+				"x": 90.2222213745117,
 				"y": 104.000007629395
 			}
 		},
@@ -1040,7 +1509,7 @@
 			"kind": "support",
 			"one_way": false,
 			"position": {
-				"x": 229.777770996094,
+				"x": 90.2222213745117,
 				"y": 152.0
 			}
 		},
@@ -1049,7 +1518,7 @@
 			"kind": "support",
 			"one_way": true,
 			"position": {
-				"x": 247.222229003906,
+				"x": 107.666664123535,
 				"y": 104.000007629395
 			}
 		},
@@ -1058,12 +1527,129 @@
 			"kind": "support",
 			"one_way": false,
 			"position": {
-				"x": 247.222229003906,
+				"x": 107.666664123535,
 				"y": 152.0
 			}
 		},
 		{
 			"id": 30,
+			"kind": "support",
+			"one_way": true,
+			"position": {
+				"x": 125.111114501953,
+				"y": 104.000007629395
+			}
+		},
+		{
+			"id": 31,
+			"kind": "support",
+			"one_way": false,
+			"position": {
+				"x": 125.111114501953,
+				"y": 152.0
+			}
+		},
+		{
+			"id": 32,
+			"kind": "support",
+			"one_way": false,
+			"position": {
+				"x": 142.555557250977,
+				"y": 152.0
+			}
+		},
+		{
+			"id": 33,
+			"kind": "support",
+			"one_way": false,
+			"position": {
+				"x": 160.0,
+				"y": 152.0
+			}
+		},
+		{
+			"id": 34,
+			"kind": "support",
+			"one_way": false,
+			"position": {
+				"x": 177.444442749023,
+				"y": 152.0
+			}
+		},
+		{
+			"id": 35,
+			"kind": "support",
+			"one_way": true,
+			"position": {
+				"x": 194.888885498047,
+				"y": 104.000007629395
+			}
+		},
+		{
+			"id": 36,
+			"kind": "support",
+			"one_way": false,
+			"position": {
+				"x": 194.888885498047,
+				"y": 152.0
+			}
+		},
+		{
+			"id": 37,
+			"kind": "support",
+			"one_way": true,
+			"position": {
+				"x": 212.33332824707,
+				"y": 104.000007629395
+			}
+		},
+		{
+			"id": 38,
+			"kind": "support",
+			"one_way": false,
+			"position": {
+				"x": 212.33332824707,
+				"y": 152.0
+			}
+		},
+		{
+			"id": 39,
+			"kind": "support",
+			"one_way": true,
+			"position": {
+				"x": 229.777770996094,
+				"y": 104.000007629395
+			}
+		},
+		{
+			"id": 40,
+			"kind": "support",
+			"one_way": false,
+			"position": {
+				"x": 229.777770996094,
+				"y": 152.0
+			}
+		},
+		{
+			"id": 41,
+			"kind": "support",
+			"one_way": true,
+			"position": {
+				"x": 247.222229003906,
+				"y": 104.000007629395
+			}
+		},
+		{
+			"id": 42,
+			"kind": "support",
+			"one_way": false,
+			"position": {
+				"x": 247.222229003906,
+				"y": 152.0
+			}
+		},
+		{
+			"id": 43,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1073,7 +1659,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 31,
+			"id": 44,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1083,7 +1669,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 32,
+			"id": 45,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1093,7 +1679,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 33,
+			"id": 46,
 			"kind": "support",
 			"one_way": false,
 			"position": {
@@ -1102,7 +1688,7 @@
 			}
 		},
 		{
-			"id": 34,
+			"id": 47,
 			"kind": "support",
 			"one_way": false,
 			"position": {
@@ -1111,7 +1697,7 @@
 			}
 		},
 		{
-			"id": 35,
+			"id": 48,
 			"kind": "support",
 			"one_way": false,
 			"position": {
@@ -1120,7 +1706,7 @@
 			}
 		},
 		{
-			"id": 36,
+			"id": 49,
 			"kind": "support",
 			"one_way": false,
 			"position": {
@@ -1129,7 +1715,7 @@
 			}
 		},
 		{
-			"id": 37,
+			"id": 50,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1139,7 +1725,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 38,
+			"id": 51,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1149,7 +1735,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 39,
+			"id": 52,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1159,7 +1745,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 40,
+			"id": 53,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1169,7 +1755,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 41,
+			"id": 54,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1179,7 +1765,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 42,
+			"id": 55,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1189,7 +1775,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 43,
+			"id": 56,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1199,7 +1785,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 44,
+			"id": 57,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1209,7 +1795,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 45,
+			"id": 58,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1219,7 +1805,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 46,
+			"id": 59,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1229,7 +1815,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 47,
+			"id": 60,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1239,7 +1825,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 48,
+			"id": 61,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1249,7 +1835,7 @@
 			"wall_side": "left"
 		},
 		{
-			"id": 49,
+			"id": 62,
 			"kind": "wall_contact",
 			"one_way": false,
 			"position": {
@@ -1259,5 +1845,5 @@
 			"wall_side": "left"
 		}
 	],
-	"schema_version": 3
+	"schema_version": 4
 }

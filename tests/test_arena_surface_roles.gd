@@ -58,15 +58,34 @@ func _run_test() -> void:
 			return
 		if not _expect(map.get_node("OneWayPlatforms").is_in_group("one_way_platform"), "%s has no one-way platform group." % scene_path):
 			return
-		if not _expect(map.get_node("TrampolineTiles").is_in_group("trampoline"), "%s has no trampoline group." % scene_path):
-			return
 		if not _expect(map.get_node("ClimbableWallTiles").is_in_group("climbable_wall"), "%s has no climbable wall group." % scene_path):
 			return
-		if not _expect(map.get_node("TrampolineTiles").get_used_cells().size() > 0 and map.get_node("ClimbableWallTiles").get_used_cells().size() > 0, "%s has empty trampoline or climbable wall tiles." % scene_path):
+		if not _expect(map.get_node("ClimbableWallTiles").get_used_cells().size() > 0, "%s has empty climbable wall tiles." % scene_path):
 			return
 		if not _expect(map.get_node("ScoringFloorTiles").get_used_cells().size() % 4 == 0 and map.get_node("OneWayPlatforms").get_used_cells().size() % 4 == 0, "%s does not use complete 2 × 2 groups of 8 px tiles for its arena surfaces." % scene_path):
 			return
 		map.free()
+	var catalog := load("res://src/resources/arena_catalog.tres") as ArenaCatalog
+	for arena_data: ArenaData in catalog.get_valid_arenas():
+		var map := arena_data.map_scene.instantiate()
+		var forbidden_prop := _find_forbidden_prop(map)
+		if not _expect(
+			forbidden_prop.is_empty(),
+			"Playable arena %s contains test prop group %s." % [arena_data.id, forbidden_prop]
+		):
+			return
+		map.free()
 	balloon.free()
-	print("Scoring, one-way, trampoline, and climbable TileSet roles load correctly in both arenas.")
+	print("Playable arenas retain scoring, one-way, and climbable roles and exclude test props.")
 	quit()
+
+
+func _find_forbidden_prop(node: Node) -> String:
+	for group_name in ["trampoline", "fan_current", "spike_hazard"]:
+		if node.is_in_group(group_name):
+			return group_name
+	for child: Node in node.get_children():
+		var found := _find_forbidden_prop(child)
+		if not found.is_empty():
+			return found
+	return ""

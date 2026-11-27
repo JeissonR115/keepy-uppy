@@ -2,7 +2,12 @@ class_name NavGraphOverlay
 extends Node2D
 
 const EDGE_COLOR := Color(0.35, 0.8, 1.0, 0.75)
+const JUMP_EDGE_COLOR := Color(1.0, 0.78, 0.35, 0.85)
+const DASH_EDGE_COLOR := Color(1.0, 0.48, 0.78, 0.85)
+const FALL_EDGE_COLOR := Color(0.62, 0.9, 0.52, 0.85)
+const DROP_EDGE_COLOR := Color(0.4, 0.65, 1.0, 0.9)
 const WALL_JUMP_EDGE_COLOR := Color(0.75, 0.45, 1.0, 0.95)
+const CLIMB_EDGE_COLOR := Color(0.35, 1.0, 0.8, 0.95)
 const NODE_COLOR := Color(0.9, 0.95, 1.0, 1.0)
 const WALL_NODE_COLOR := Color(0.45, 1.0, 0.85, 1.0)
 const ROUTE_COLOR := Color(1.0, 0.72, 0.24, 1.0)
@@ -170,7 +175,20 @@ func _node_marker_color(point_id: int, is_route_node: bool) -> Color:
 
 
 func _edge_color(from_id: int, to_id: int) -> Color:
-	return WALL_JUMP_EDGE_COLOR if graph.get_edge_action(from_id, to_id) == "WALL_JUMP" else EDGE_COLOR
+	match graph.get_edge_action(from_id, to_id):
+		"JUMP":
+			return JUMP_EDGE_COLOR
+		"DASH":
+			return DASH_EDGE_COLOR
+		"FALL":
+			return FALL_EDGE_COLOR
+		"DROP_THROUGH":
+			return DROP_EDGE_COLOR
+		"WALL_JUMP":
+			return WALL_JUMP_EDGE_COLOR
+		"CLIMB":
+			return CLIMB_EDGE_COLOR
+	return EDGE_COLOR
 
 
 func _route_color(from_id: int, to_id: int, default_color: Color) -> Color:

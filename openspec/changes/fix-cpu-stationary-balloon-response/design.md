@@ -2,45 +2,73 @@
 
 ## Contexto
 
-Ver la motivación en `proposal.md` y los contratos en `specs/cpu-ai-bridge/spec.md` y `specs/cpu-test-mode/spec.md`. `LocalBrain` ya trata el saque inicial por separado. En su turno, si no hay una intercepción descendente, actualmente fija el objetivo en la X y la Y actuales del jugador. `TestCPUBrain` usa este mismo cerebro local cuando no puede navegar a una intercepción. El predictor simula la trayectoria real y debe seguir declarando que no hay intercepción si el globo no cruza el nivel de contacto.
+Ver `proposal.md` y los contratos en `specs/`. `LocalBrain` usa la posición actual del propio jugador cuando no encuentra una intercepción; `TestCPUBrain` comparte ese cerebro como fallback. El generador ya muestrea soportes y contactos con paredes y valida varias aristas mediante sondas físicas, pero el esquema actual no incluye una acción de escalada. La escalada del jugador requiere que la pared pertenezca al grupo de superficies escalables.
+
+El catálogo contiene cuatro arenas: Sky Towers tiene un trampolín; Hazard Arena instancia Sky Towers y añade pinchos y un ventilador. Las miniaturas actuales son recursos gráficos separados, no capturas de la geometría. El panel `GAME RULES` existe y presenta texto estático; los controles son reasignables desde el Input Map.
 
 ## Objetivos / No objetivos
 
 **Objetivos:**
 
-- Convertir el estado sin intercepción en una aproximación persistente y determinista a una posición segura relativa al globo.
-- Compartir el fallback entre el cerebro normal y Test CPU.
-- Recuperar la navegación predictiva en cuanto el globo vuelva a ofrecer una intercepción segura.
-- Mantener separado el comportamiento del turno rival, que prioriza staging seguro y no tocar el globo.
+- Reemplazar el objetivo de predicción únicamente después de más de 0,5 segundos continuos sin movimiento del globo durante el turno propio, y restaurar la predicción cuando se mueva.
+- Hacer que las paredes laterales permitan escalada y salto de pared, y que la CPU pueda ejecutar rutas de escalada verificadas.
+- Mantener los grafos deterministas, derivados de colisiones reales, tipados por acción e inspeccionables por arena.
+- Retirar los objetos de prueba del contenido jugable, actualizar sus capturas y explicar reglas/controles desde el selector.
 
 **No objetivos:**
 
-- Fabricar predicciones o modificar la simulación de trayectoria, la física, los límites de arena, la puntuación o el protocolo remoto.
-- Cambiar la conducta del saque inicial, del modo local de dos jugadores ni los objetivos de intercepción que sí son válidos.
+- Cambiar velocidades, gravedad, puntuación, reglas, controles locales ni el protocolo remoto de desarrollo.
+- Eliminar la implementación reutilizable de trampolines, corrientes de aire o pinchos si todavía tiene cobertura de prueba aislada.
+- Añadir dependencias, introducir posiciones de nodos escritas a mano o rehacer el catálogo de arenas.
 
 ## Decisiones
 
-### Separar aproximación sin predicción de la predicción física
+### Distinguir el reposicionamiento de la predicción física
 
-Cuando no exista una intercepción válida durante el turno propio, usar la posición actual del globo para calcular un punto de aproximación acotado y reevaluarlo en cada decisión. La intención debe avanzar hacia ese punto aun si el globo permanece quieto; no se debe reemplazar la predicción con una trayectoria inventada.
+Contar el tiempo sin movimiento en el cerebro local durante el turno propio. Usar una tolerancia pequeña de velocidad para evitar ruido numérico; reiniciar el contador en cuanto el globo vuelva a moverse, cambie el turno o termine la partida. Al superar 0,5 segundos, dirigir el objetivo a la posición mundial actual del globo y resolver el destino con un nodo alcanzable cercano cuando exista un grafo. El fallback sin grafo usa el mismo objetivo. Las compuertas existentes de turno y contacto siguen vigentes. Al reanudarse el movimiento, volver a la predicción segura.
 
-Alternativa considerada: hacer que el predictor devuelva una intercepción artificial para un globo inmóvil. Se descarta porque confundiría una aproximación con un contacto físicamente previsto y ocultaría el estado real de la trayectoria.
+Alternativa considerada: forzar al predictor a devolver una intercepción para un globo quieto. Se descarta porque confunde un objetivo de movimiento con una intercepción física y puede inducir contactos no válidos.
 
-### Compartir el fallback y conservar la seguridad de contacto
+### Tratar los límites laterales como superficies navegables
 
-Mantener la conducta común en `LocalBrain`, que ya es el fallback de `TestCPUBrain`. En el estado sin intercepción, priorizar caminar hacia la aproximación y no iniciar dash o salto sólo para forzar un contacto. Recalcular la compuerta de contacto normal y dash usando la predicción de resultado del contacto: si pudiera lanzar el globo hacia abajo, suprimir el contacto mientras el CPU sigue reposicionándose. Cuando el predictor vuelva a encontrar una intercepción segura, volver a la ruta/intercepción normal y su compuerta vigente.
+Marcar las paredes verticales de límites como escalables sin modificar sus colisiones ni los valores de movimiento. El generador ya puede muestrear contactos de pared; ampliar las sondas para mantener agarre y subir entre anclas. Añadir una intención interna `up` al CPU para acompañar `grab` durante una arista `CLIMB`; no añadir campos obligatorios al protocolo remoto. Las aristas de salto, caída, caída atravesando plataforma, dash y escalada solo se guardan tras alcanzar el nodo destino con la física vigente.
 
-Alternativa considerada: duplicar el seguimiento en `TestCPUBrain`. Se descarta porque produciría diferencias entre modos y dejaría intacto el fallo del cerebro local normal.
+Como el esquema actual no reconoce `CLIMB`, incrementar su versión, mantener la carga compatible con los formatos anteriores y regenerar los cuatro grafos empaquetados. La validación informará nodos aislados/componentes inalcanzables y el dashboard permitirá revisar visualmente rutas y conteos.
 
-### Mantener la prioridad por turno
+Alternativa considerada: codificar escalada como una secuencia de salto o caminar. Se descarta porque no expresa la acción sostenida requerida por la mecánica y el ejecutor no podría reproducirla.
 
-Aplicar el nuevo objetivo sólo cuando el CPU tenga el turno. Durante el turno rival, conservar staging, evasión y supresión de contacto existentes. El saque inicial mantiene su rama actual de acercamiento directo.
+### Retirar instancias, no borrar mecánicas reutilizables
 
-Alternativa considerada: hacer que el CPU persiga el globo en todos los turnos. Se descarta porque acercaría el bot al contacto durante el turno rival y contradiría las reglas vigentes.
+Quitar trampolines, ventiladores y pinchos de todas las escenas cargadas por el catálogo. Adaptar las pruebas que hoy dependen de esas instancias para usar fixtures aislados. Mantener los IDs del catálogo como se asumió en la propuesta; Hazard Arena actualmente hereda la geometría de Sky Towers, así que actualizar su nombre/descripción para no prometer los objetos retirados.
+
+Alternativa considerada: borrar las clases y recursos de esos objetos. Se descarta porque su lógica todavía sirve para pruebas de interacción y no es necesario eliminarla para mantener las arenas limpias.
+
+### Capturar miniaturas desde los niveles
+
+Generar una imagen por arena desde su escena de geometría, sin HUD ni personajes dinámicos, al tamaño interno del juego y con filtrado nearest-neighbor. Enlazar cada captura desde `ArenaData` y revisar visualmente las cuatro imágenes junto con la vista del menú.
+
+Alternativa considerada: seguir editando SVGs a mano. Se descarta porque permite que la miniatura vuelva a divergir del mapa y no cumple que sea una captura del nivel.
+
+### Ampliar el panel existente como guía
+
+Conservar el flujo del selector y el contenedor desplazable; cambiar la opción y el título a `HOW TO PLAY`. Organizar el contenido en reglas actuales y controles de ambos jugadores. Obtener las teclas activas desde los eventos de `InputMap` descritos por `PlayerActionCatalog`, no duplicar los valores predeterminados en texto; indicar “UNBOUND” si una acción no tiene tecla. Mantener el idioma inglés del menú actual y el scroll con teclado.
+
+Alternativa considerada: crear una pantalla nueva separada. Se descarta porque duplica navegación y puede fragmentar las instrucciones y las reglas.
 
 ## Riesgos / Compensaciones
 
-- [La posición del globo conduce al CPU contra un límite o una pared] → Limitar el objetivo a los límites transitables y mantener un fallback sin dash cuando no se encuentre una aproximación segura.
-- [El globo empieza a moverse mientras el CPU se aproxima] → Reevaluar cada tick y dar prioridad inmediata a una intercepción descendente válida.
-- [El seguimiento induce un toque ilegal] → Mantener la compuerta de contacto normal y dash activa durante el fallback y probar un contacto cuyo impulso previsto sea descendente.
-- [Test CPU diverge del CPU normal] → Reutilizar `LocalBrain` como único responsable del fallback y probar los dos modos.
+- [La velocidad del globo nunca compara como cero exacto] → Usar una tolerancia pequeña y probar duración continua, reinicio al moverse y el límite de 0,5 segundos.
+- [Una pared límite no ofrece suficiente contacto o stamina para completar una arista] → Aceptarla solo después de una sonda física completa; omitirla y reportar nodos sin conexión.
+- [Los grafos antiguos no conocen `CLIMB`] → Cargar formatos legados sin esa acción, versionar el esquema nuevo y regenerar todos los grafos empaquetados.
+- [Las pruebas actuales esperan objetos de prueba dentro de Sky Towers o Hazard Arena] → Mantenerlas como fixtures aislados y añadir comprobaciones recursivas de que ninguna arena del catálogo los instancia.
+- [Hazard Arena queda geométricamente igual a Sky Towers] → Mantener su ID por compatibilidad y actualizar nombre/descripción y miniatura para reflejar con claridad la geometría limpia compartida.
+- [Una reasignación hace obsoletas las teclas escritas en la guía] → Leer Input Map al abrir/actualizar la pantalla y cubrir al menos una reasignación en pruebas.
+
+## Plan de migración
+
+1. Añadir soporte para la acción de escalada y el formato de grafo actualizado, conservando lectura de los formatos anteriores.
+2. Activar escalada de límites, regenerar y validar todos los grafos, y revisar las rutas en el dashboard por arena.
+3. Retirar instancias de prueba, actualizar el catálogo y generar las capturas correspondientes.
+4. Ampliar la pantalla existente y su documentación; ejecutar las pruebas focalizadas y de integración.
+
+No hay migración de partidas guardadas. Si un grafo nuevo falla su validación, Test CPU debe usar el fallback local existente e informar el motivo.

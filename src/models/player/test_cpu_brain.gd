@@ -62,12 +62,23 @@ func _decide(delta: float) -> CPUIntent:
 		not player.bot_enabled
 		or player.match_manager.match_state != MatchManager.MatchState.ACTIVE
 	):
+		if fallback_brain != null:
+			fallback_brain.update_stationary_balloon_tracking(
+				player.balloon, delta, false
+			)
 		state = State.INACTIVE
 		set_balloon_contact_suppressed(player, false)
 		reason = "Match is not active."
 		trajectory = PackedVector2Array()
 		return intent
 
+	var is_cpu_turn := player.match_manager.expected_balloon_player == player
+	if fallback_brain != null:
+		fallback_brain.update_stationary_balloon_tracking(
+			player.balloon,
+			delta,
+			is_cpu_turn and not player.balloon.waiting_for_first_touch,
+		)
 	if player.match_manager.expected_balloon_player != player:
 		return _decide_rival_turn(delta, intent)
 
@@ -87,16 +98,23 @@ func _decide(delta: float) -> CPUIntent:
 	if graph == null:
 		return _use_fallback(delta, "No valid graph is loaded for this arena.")
 
-	var prediction: Dictionary = INTERCEPTION_PREDICTOR.predict(
-		player.balloon,
-		player.global_position,
-		arena_bounds,
-		player.global_position.y - CONTACT_TARGET_OFFSET,
-		LOCAL_BRAIN_SCRIPT.DEFAULT_PREDICTION_HORIZON
+	var stationary_target := (
+		fallback_brain != null
+		and fallback_brain.stationary_balloon_target_active
 	)
-	if not prediction.get("found", false):
-		return _use_fallback(delta, "No safe descending interception was found.")
-	target_position = prediction["position"]
+	if stationary_target:
+		target_position = player.balloon.global_position
+	else:
+		var prediction: Dictionary = INTERCEPTION_PREDICTOR.predict(
+			player.balloon,
+			player.global_position,
+			arena_bounds,
+			player.global_position.y - CONTACT_TARGET_OFFSET,
+			LOCAL_BRAIN_SCRIPT.DEFAULT_PREDICTION_HORIZON
+		)
+		if not prediction.get("found", false):
+			return _use_fallback(delta, "No safe descending interception was found.")
+		target_position = prediction["position"]
 	var selection: Dictionary = TARGET_SELECTOR.select_target(
 		graph, player.global_position, target_position
 	)
@@ -114,13 +132,27 @@ func _decide(delta: float) -> CPUIntent:
 			return _use_fallback(delta, "Could not configure a route: %s" % route_brain.last_error)
 		target_node = selected_target
 		_route_initialized = true
-		last_route_change_reason = "Interception target changed to node %d." % target_node
+		last_route_change_reason = (
+			"Stationary balloon target changed to node %d." % target_node
+			if stationary_target
+			else "Interception target changed to node %d." % target_node
+		)
 	decision_state = DecisionState.POSITION
-	reason = "Following the reachable route toward the predicted interception."
+	reason = (
+		"Following the reachable route toward the stationary balloon's current position."
+		if stationary_target
+		else "Following the reachable route toward the predicted interception."
+	)
 	intent = route_brain.decide(delta)
 	if route_brain.route_stalled:
 		return _use_fallback(delta, route_brain.last_error)
-	if route_brain.route_complete or player.global_position.distance_to(player.balloon.global_position) <= HIT_DISTANCE:
+	if (
+		not stationary_target
+		and (
+			route_brain.route_complete
+			or player.global_position.distance_to(player.balloon.global_position) <= HIT_DISTANCE
+		)
+	):
 		decision_state = DecisionState.HIT
 		reason = _approach_for_safe_hit(intent)
 	_update_contact_gate()
@@ -215,7 +247,7 @@ func _use_fallback(delta: float, fallback_reason: String) -> CPUIntent:
 	if fallback_brain == null:
 		set_balloon_contact_suppressed(player, true)
 		return CPU_INTENT_SCRIPT.new()
-	var intent: CPUIntent = fallback_brain.decide(delta)
+	var intent: CPUIntent = fallback_brain.decide_with_stationary_tracking(delta)
 	state = fallback_brain.state
 	if state == State.CPU_TURNO_PROPIO:
 		_update_contact_gate()

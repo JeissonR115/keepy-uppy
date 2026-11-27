@@ -56,6 +56,9 @@ var dash_direction: Vector2:
 var down_requested: bool:
 	get:
 		return _intents.down
+var up_requested: bool:
+	get:
+		return _intents.up
 var grab_requested: bool:
 	get:
 		return _intents.grab

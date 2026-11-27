@@ -2,13 +2,13 @@
 
 [ext_resource type="PackedScene" path="res://src/scenes/levels/hazard_arena.tscn" id="1_map"]
 [ext_resource type="Script" path="res://src/resources/arena_data.gd" id="2_data"]
-[ext_resource type="Texture2D" path="res://assets/sprites/arena/hazard_arena_preview.svg" id="3_preview"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arena/previews/hazard-arena.png" id="3_preview"]
 
 [resource]
 script = ExtResource("2_data")
 id = "hazard-arena"
 display_name = "Hazard Arena"
-description = "A spacious arena prepared for trampolines, spikes, and fan currents."
+description = "A spacious arena with staggered one-way platforms and climbable walls."
 theme_name = "Sky Stone"
 recommended_players = 2
 size_classification = 2

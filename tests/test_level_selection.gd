@@ -73,14 +73,16 @@ func _run_test() -> void:
 	menu.call("_confirm_selection")
 	if not _expect(level_manager.get_selected_arena().get("id") == "wide-test", "Confirm did not load the selected catalog arena."):
 		return
-	if not _expect(arena.get_node("MapRoot/SkyTowersGeometry/OneWayPlatforms").get_used_cells().size() == 15, "The second arena scene did not load its TileMap geometry."):
+	var active_map: Node = level_manager.get("active_map")
+	var platform_layer := active_map.find_child("OneWayPlatforms", true, false) as TileMapLayer
+	if not _expect(platform_layer != null and not platform_layer.get_used_cells().is_empty(), "The selected arena did not load its one-way platform geometry."):
 		return
 	if not _expect(arena.get_node("Camera2D").limit_right == 480 and arena.get_node("Camera2D").limit_bottom == 270, "The selected arena bounds were not applied to the camera."):
 		return
 	var match_manager: MatchManager = arena.get_node("MatchManager")
 	match_manager.round_intermission = 0.0
-	var sky_map: Node = arena.get_node("MapRoot/SkyTowersGeometry")
-	if not _expect(sky_map.get_node("TrampolineTiles").is_in_group("trampoline") and sky_map.get_node("ClimbableWallTiles").is_in_group("climbable_wall"), "Sky Towers is missing its trampoline or climbable wall layers."):
+	var climbable_walls := active_map.find_child("ClimbableWallTiles", true, false) as TileMapLayer
+	if not _expect(climbable_walls != null and climbable_walls.is_in_group("climbable_wall"), "The selected arena is missing its climbable wall layer."):
 		return
 	if not _expect(match_manager.player_1.global_position == Vector2(80, 220) and match_manager.player_2.global_position == Vector2(400, 220), "Selected arena spawns were not applied before restarting the match."):
 		return
@@ -96,13 +98,6 @@ func _run_test() -> void:
 	if not _expect(player_1.global_position.x >= 9.0, "Player escaped the second arena's left boundary."):
 		return
 	var balloon: BalloonController = arena.get_node("Balloon")
-	balloon.reset_round(Vector2(248, 80))
-	balloon.gravity_scale = 0.0
-	balloon.linear_velocity = Vector2(0, 100)
-	for _frame in range(42):
-		await physics_frame
-	if not _expect(balloon.linear_velocity.y < 0.0 and not balloon.ground_contact_reported, "Sky Towers trampoline did not return the balloon to play without scoring: pos=%s velocity=%s reported=%s groups=%s." % [balloon.global_position, balloon.linear_velocity, balloon.ground_contact_reported, sky_map.get_node("TrampolineTiles").get_used_cells()]):
-		return
 	balloon.reset_round(Vector2(470, 100))
 	balloon.gravity_scale = 0.0
 	balloon.linear_velocity = Vector2(220, 0)
@@ -119,5 +114,5 @@ func _run_test() -> void:
 		return
 	main_scene.queue_free()
 	await process_frame
-	print("Arena selection, Sky Towers bounds, trampoline rebound, and a complete scoring round verified.")
+	print("Arena selection, catalog map bounds, and a complete scoring round verified.")
 	quit()

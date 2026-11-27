@@ -12,6 +12,7 @@ const MAX_DROP_DISTANCE := 180.0
 const MAX_WALL_APPROACH_DISTANCE := 32.0
 const MAX_WALL_JUMP_HORIZONTAL_DISTANCE := 72.0
 const MAX_WALL_JUMP_VERTICAL_DISTANCE := 120.0
+const MAX_CLIMB_VERTICAL_DISTANCE := 64.0
 const LEVEL_TOLERANCE := 3.0
 
 
@@ -83,6 +84,15 @@ static func _candidate_movements(
 	var from_kind := str(from_node.get("kind", "support"))
 	var to_kind := str(to_node.get("kind", "support"))
 	if from_kind == "wall_contact":
+		if (
+			to_kind == "wall_contact"
+			and from_node.get("wall_side", "") == to_node.get("wall_side", "")
+			and absf(offset.x) <= LEVEL_TOLERANCE
+			and absf(offset.y) > LEVEL_TOLERANCE
+			and absf(offset.y) <= MAX_CLIMB_VERTICAL_DISTANCE
+			and _is_nearest_wall_anchor(from_node, to_node, nodes)
+		):
+			result.append("climb")
 		if (
 			to_kind == "support"
 			and offset.y < -LEVEL_TOLERANCE
@@ -193,6 +203,32 @@ static func _is_nearest_on_surface(
 	return true
 
 
+static func _is_nearest_wall_anchor(
+	from_node: Dictionary,
+	to_node: Dictionary,
+	nodes: Array,
+) -> bool:
+	var from_position: Vector2 = _node_position(from_node)
+	var to_position: Vector2 = _node_position(to_node)
+	var vertical_direction := signf(to_position.y - from_position.y)
+	for other_node: Dictionary in nodes:
+		if (
+			int(other_node.id) == int(from_node.id)
+			or int(other_node.id) == int(to_node.id)
+			or str(other_node.get("kind", "support")) != "wall_contact"
+			or other_node.get("wall_side", "") != from_node.get("wall_side", "")
+		):
+			continue
+		var other_position: Vector2 = _node_position(other_node)
+		if (
+			absf(other_position.x - from_position.x) <= LEVEL_TOLERANCE
+			and signf(other_position.y - from_position.y) == vertical_direction
+			and absf(other_position.y - from_position.y) < absf(to_position.y - from_position.y)
+		):
+			return false
+	return true
+
+
 static func _make_probe_request(
 	from_node: Dictionary,
 	to_node: Dictionary,
@@ -235,6 +271,8 @@ static func _action_for_movement(movement: String) -> String:
 			return "DROP_THROUGH"
 		"wall_jump":
 			return "WALL_JUMP"
+		"climb":
+			return "CLIMB"
 	return ""
 
 

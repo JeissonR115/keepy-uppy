@@ -26,14 +26,14 @@ tile_set = ExtResource("1_pnqx1")
 tile_map_data = PackedByteArray("AAAIAA4AAAAMAAIAAAAJAA4AAAANAAIAAAAIAA8AAAAMAAMAAAAJAA8AAAANAAMAAAAKAA4AAAAOAAIAAAALAA4AAAAPAAIAAAAKAA8AAAAOAAMAAAALAA8AAAAPAAMAAAAMAA4AAAAKAAIAAAANAA4AAAALAAIAAAAMAA8AAAAKAAMAAAANAA8AAAALAAMAAAAOAA4AAAAMAAIAAAAPAA4AAAANAAIAAAAOAA8AAAAMAAMAAAAPAA8AAAANAAMAAAAYAA4AAAAKAAIAAAAZAA4AAAALAAIAAAAYAA8AAAAKAAMAAAAZAA8AAAALAAMAAAAaAA4AAAAMAAIAAAAbAA4AAAANAAIAAAAaAA8AAAAMAAMAAAAbAA8AAAANAAMAAAAcAA4AAAAOAAIAAAAdAA4AAAAPAAIAAAAcAA8AAAAOAAMAAAAdAA8AAAAPAAMAAAAeAA4AAAAKAAIAAAAfAA4AAAALAAIAAAAeAA8AAAAKAAMAAAAfAA8AAAALAAMAAAA=")
 tile_set = ExtResource("1_pnqx1")
 
-[node name="LeftBoundary" type="StaticBody2D" parent="." unique_id=1793615076]
+[node name="LeftBoundary" type="StaticBody2D" parent="." unique_id=1793615076 groups=["climbable_wall"]]
 position = Vector2(0, 90)
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="LeftBoundary" unique_id=1669512781]
 shape = SubResource("RectangleShape2D_4rb04")
 
-[node name="RightBoundary" type="StaticBody2D" parent="." unique_id=247173762]
+[node name="RightBoundary" type="StaticBody2D" parent="." unique_id=247173762 groups=["climbable_wall"]]
 position = Vector2(320, 90)
 collision_mask = 0
 

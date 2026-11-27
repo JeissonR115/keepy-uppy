@@ -138,6 +138,7 @@ func _run_test() -> void:
 	var wall := StaticBody2D.new()
 	wall.position = Vector2(8.0, 80.0)
 	wall.collision_layer = 1
+	wall.add_to_group("climbable_wall")
 	var wall_shape := CollisionShape2D.new()
 	var wall_rectangle := RectangleShape2D.new()
 	wall_rectangle.size = Vector2(2.0, 500.0)
@@ -178,9 +179,34 @@ func _run_test() -> void:
 	):
 		return
 
+	Input.action_release("player_1_jump")
+	player.bot_enabled = false
+	player.reset_for_round(Vector2(14.0, 80.0))
+	for _frame in range(2):
+		await physics_frame
+	var climb_intent := _decide_edge(player, "CLIMB", Vector2(0.0, -24.0))
+	if not _expect(
+		climb_intent != null and climb_intent.grab and climb_intent.up,
+		"CLIMB edge did not request grab and up at the wall."
+	):
+		return
+	var climb_brain := _edge_brain(player, "CLIMB", Vector2(0.0, -24.0)) as NavGraphBrain
+	player.bot_enabled = true
+	player.cpu_controller.set_brain(climb_brain)
+	for _frame in range(90):
+		if climb_brain.route_complete:
+			break
+		await physics_frame
+	if not _expect(
+		climb_brain.route_complete
+		and player.global_position.distance_to(Vector2(14.0, 56.0)) <= 8.0,
+		"PlayerController did not complete the CPU CLIMB route."
+	):
+		return
+
 	main_scene.queue_free()
 	await process_frame
-	print("NavGraphBrain executes WALK, JUMP, DASH, DROP, and WALL_JUMP through PlayerController.")
+	print("NavGraphBrain executes WALK, JUMP, DASH, DROP, WALL_JUMP, and CLIMB through PlayerController.")
 	quit()
 
 
@@ -200,23 +226,27 @@ func _edge_brain(
 		"position": {"x": start_position.x, "y": start_position.y},
 		"kind": "support",
 	}
-	if action == "WALL_JUMP":
+	if action in ["WALL_JUMP", "CLIMB"]:
 		start_node["kind"] = "wall_contact"
 		start_node["wall_side"] = "right"
+	var target_node := {
+		"id": 2,
+		"position": {
+			"x": start_position.x + destination_offset.x,
+			"y": start_position.y + destination_offset.y,
+		},
+		"kind": "support",
+	}
+	if action == "CLIMB":
+		target_node["kind"] = "wall_contact"
+		target_node["wall_side"] = "right"
 	if not graph.load_graph(
 		{
-			"schema_version": 3,
+			"schema_version": NAV_GRAPH.SCHEMA_VERSION,
 			"level": "classic",
 			"nodes": [
 				start_node,
-				{
-					"id": 2,
-					"position": {
-						"x": start_position.x + destination_offset.x,
-						"y": start_position.y + destination_offset.y,
-					},
-					"kind": "support",
-				},
+				target_node,
 			],
 			"edges": [{"from": 1, "to": 2, "action": action, "cost": 1.0}],
 		}

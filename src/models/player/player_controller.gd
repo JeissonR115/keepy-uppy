@@ -241,7 +241,9 @@ func _physics_process(delta: float) -> void:
 			ClimbTechniques.update_climb_state(
 				self,
 				MovementConstants,
-				input_reader.vertical_intent(bot_enabled, bot_active, cpu_intents.down),
+				input_reader.vertical_intent(
+					bot_enabled, bot_active, cpu_intents.down, cpu_intents.up
+				),
 				delta
 			)
 	elif movement_state == MovementState.NORMAL:
@@ -254,7 +256,9 @@ func _physics_process(delta: float) -> void:
 			ClimbTechniques.update_climb_state(
 				self,
 				MovementConstants,
-				input_reader.vertical_intent(bot_enabled, bot_active, cpu_intents.down),
+				input_reader.vertical_intent(
+					bot_enabled, bot_active, cpu_intents.down, cpu_intents.up
+				),
 				delta
 			)
 

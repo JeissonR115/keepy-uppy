@@ -186,6 +186,11 @@ Reply to an observation with its sequence number:
 All six fields are required. An action is applied only once and only while its
 observation sequence is outstanding.
 
+The local navigation brain also has an internal `up` intent so graph routes can
+hold `grab` while climbing. It is not a required field in protocol version 1;
+remote clients remain compatible and the game applies local climbing intent
+through `PlayerController`.
+
 ## Errors
 
 Errors have this shape; `sequence` is included when it can be identified:
@@ -352,11 +357,13 @@ are in `collisions`. Movement constant names and numeric values are read from
 `probe_movement` runs the selected arena and actual `PlayerController` in a
 separate `World2D`, so it does not advance or modify the active match, balloon,
 or score. Supported movements are `walk`, `jump`, `dash`, `fall`,
-`drop_through`, and `wall_jump`. A jump waits until the player is grounded;
-`drop_through` requests down+jump while grounded on a one-way platform. A
-request requires a world-space `start_position`; `target_position` is optional
-and, when supplied, must be reached on a support surface. `level` is optional
-and defaults to the active level.
+`drop_through`, `wall_jump`, and `climb`. A jump waits until the player is
+grounded; `drop_through` requests down+jump while grounded on a one-way
+platform. A climb request needs matching `wall_contact` start and target nodes
+and their `wall_side` values. A request requires a world-space `start_position`;
+`target_position` is optional and, when supplied, must be reached on the
+requested support or wall-contact surface. `level` is optional and defaults to
+the active level.
 
 Jump request:
 
@@ -405,17 +412,20 @@ successful jump in `classic` returns:
 
 ## Navigation graph
 
-`load_nav_graph` accepts a graph object with `schema_version: 2`:
+`load_nav_graph` accepts graph schema versions 2 and 3 for compatibility and
+version 4 for the current generated bundles:
 
 - `level` is an arena id from the level catalog.
 - `nodes` is a non-empty array. Each node has a unique integer `id` and a
-  finite world-space `position` with numeric `x` and `y`.
+  finite world-space `position` with numeric `x` and `y`. Version 3 and later
+  also require `kind` (`support` or `wall_contact`); wall-contact nodes require
+  `wall_side` (`left` or `right`).
 - `edges` is an array of directed transitions. Each edge has integer `from`
   and `to` node ids, a supported `action`, and a finite positive `cost`.
   `bidirectional` is optional and defaults to `false`; generated bundles
   record each directed transition independently and do not use this shorthand.
-- Supported actions are `WALK`, `JUMP`, `FALL`, `DROP_THROUGH`, `DASH`, and
-  `WALL_JUMP`.
+- Supported actions are `WALK`, `JUMP`, `FALL`, `DROP_THROUGH`, `DASH`,
+  `WALL_JUMP`, and `CLIMB`. `CLIMB` is available only in schema version 4.
 - Node ids must be unique, edge references must exist, self-edges and
   duplicate directed edges are rejected, and an invalid graph does not replace
   a previously loaded graph.
@@ -423,11 +433,12 @@ successful jump in `classic` returns:
 The coordinates use world-space pixels, as in the matching level-geometry
 response; graph dimensions are not shared across arenas. `AStar2D` chooses the
 lowest-cost route, independent of edge length. The action and cost belong to
-each directed edge.
+each directed edge. Version 4 bundles are generated from collision geometry
+and contain support and wall-contact nodes.
 
-This `classic` example illustrates the typed directed format. Its low-cost path from
-node `1` to node `6` is `1 -> 2 -> 3 -> 4 -> 5 -> 6`, rather than the direct,
-higher-cost WALK edge:
+This `classic` schema 2 example illustrates backward compatibility and the
+typed directed format. Its low-cost path from node `1` to node `6` is
+`1 -> 2 -> 3 -> 4 -> 5 -> 6`, rather than the direct, higher-cost WALK edge:
 
 ```json
 {
@@ -478,15 +489,32 @@ route. Resetting to a level displays only that level's cached graph (or clears
 the overlay if none is loaded); a reset selects the default CPU brain, so send
 `set_nav_route` again to start following a route in the new episode.
 
-The example's schema and weighted path are exercised by the headless
+The example's legacy schema and weighted path are exercised by the headless
 simulation-control test, which also checks route movement, overlay display and
-switching between `classic` and `sky-towers`. Bundled graphs are generated
-from collision geometry and only retain transitions verified by isolated
-physics probes. Regenerate all four files with
+switching between `classic` and `sky-towers`. The Test CPU dashboard shows
+per-arena node and edge totals, counts by movement type, and isolated or
+unreachable node ids. Its overlay colors walking, jumping, falling,
+drop-through, dash, wall-jump, and climb edges distinctly. Bundled graphs are
+generated from collision geometry and only retain transitions verified by
+isolated physics probes. Regenerate all four files with
 `godot --headless --path . --script res://tests/test_cpu_nav_graph_validation.gd -- --write`.
 Run the same script without `--write` to check the bundles and report isolated
 or unreachable node ids. `NavGraph.load_graph` performs runtime schema/type
 checks and preserves the previous graph on error.
+
+The current bundle diagnostics, measured from each arena's two spawn regions,
+are:
+
+| Arena | Nodes | Directed edges | Isolated | Unreachable |
+| --- | ---: | ---: | --- | --- |
+| `primary-flat` | 43 | 108 | none | none |
+| `hazard-arena` | 100 | 315 | none | none |
+| `classic` | 62 | 208 | none | none |
+| `sky-towers` | 100 | 315 | none | none |
+
+`hazard-arena` and `sky-towers` share geometry and currently contain the same
+isolated wall-contact node 50. The dashboard and validation test report it
+instead of hiding it; it does not connect to either spawn component.
 
 ## Python client
 

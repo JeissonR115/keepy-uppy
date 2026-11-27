@@ -82,6 +82,78 @@ func _run_test() -> void:
 	var wall_target_data: Dictionary = wall_node["position"]
 	var wall_target := Vector2(float(wall_target_data.x), float(wall_target_data.y))
 	var wall_side := str(wall_node["wall_side"])
+	var climb_start: Dictionary = {}
+	var climb_target: Dictionary = {}
+	var climb_distance := INF
+	for from_node: Dictionary in nodes:
+		if from_node.get("kind") != "wall_contact":
+			continue
+		for to_node: Dictionary in nodes:
+			if (
+				int(from_node.id) == int(to_node.id)
+				or to_node.get("kind") != "wall_contact"
+				or from_node.get("wall_side") != to_node.get("wall_side")
+			):
+				continue
+			var from_position: Vector2 = Vector2(from_node.position.x, from_node.position.y)
+			var to_position: Vector2 = Vector2(to_node.position.x, to_node.position.y)
+			var distance := from_position.distance_to(to_position)
+			if (
+				absf(from_position.x - to_position.x) <= 3.0
+				and distance > 8.0
+				and distance < climb_distance
+			):
+				climb_start = from_node
+				climb_target = to_node
+				climb_distance = distance
+	if not _expect(
+		not climb_start.is_empty() and not climb_target.is_empty(),
+		"Generated graph did not contain neighboring wall-contact anchors."
+	):
+		return
+	var climb_start_position: Vector2 = Vector2(
+		climb_start.position.x, climb_start.position.y
+	)
+	var climb_target_position: Vector2 = Vector2(
+		climb_target.position.x, climb_target.position.y
+	)
+	var climb_side := str(climb_start.wall_side)
+	var climb := await _probe(
+		"climb",
+		climb_start_position,
+		climb_target_position,
+		{
+			"start_kind": "wall_contact",
+			"start_wall_side": climb_side,
+			"target_kind": "wall_contact",
+			"target_wall_side": climb_side,
+		}
+	)
+	if not _expect(
+		climb.get("action_started")
+		and climb.get("start_climb_contact")
+		and climb.get("landed")
+		and climb.get("target_reached"),
+		"Climb probe did not physically reach the neighboring wall node: %s." % climb
+	):
+		return
+	var blocked_climb := await _probe(
+		"climb",
+		climb_start_position,
+		climb_target_position,
+		{
+			"start_kind": "wall_contact",
+			"start_wall_side": "left" if climb_side == "right" else "right",
+			"target_kind": "wall_contact",
+			"target_wall_side": climb_side,
+		}
+	)
+	if not _expect(
+		not blocked_climb.get("start_climb_contact")
+		and not blocked_climb.get("action_started"),
+		"Climb probe accepted a start node with the wrong wall orientation."
+	):
+		return
 	var wall_contact := await _probe(
 		"walk",
 		wall_target,
@@ -167,7 +239,7 @@ func _run_test() -> void:
 		"Neither jump nor dash can reach the hazard arena's raised support."
 	):
 		return
-	print("Directed movement, wall-contact, wall-jump, and blocked probes verified.")
+	print("Directed movement, wall-contact, wall-jump, climb, and blocked probes verified.")
 	quit()
 
 

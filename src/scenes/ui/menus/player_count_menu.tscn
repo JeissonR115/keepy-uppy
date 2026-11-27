@@ -210,7 +210,7 @@ theme_override_constants/separation = 3
 [node name="Title" type="Label" parent="RulesPanel/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-text = "GAME RULES"
+text = "HOW TO PLAY"
 horizontal_alignment = 1
 
 [node name="RulesScroll" type="ScrollContainer" parent="RulesPanel/Content"]
@@ -231,7 +231,7 @@ theme_override_constants/margin_right = 5
 custom_minimum_size = Vector2(242, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 7
-text = "TAKE TURNS\nOnly touch the balloon on your turn. An out-of-turn touch gives the point to the opponent.\n\nKEEP IT IN PLAY\nWhen the balloon reaches the floor after a valid touch, the last player to touch it wins the point. If nobody touched it validly, the opponent of the opening server gets the point.\n\nDOWNWARD HITS\nIf a downward hit is followed by the balloon reaching the floor within 1.5 seconds, the first fault is replayed without a point.\nIf the same player repeats the downward fault consecutively, that player loses one point (score cannot go below zero) and the opponent serves next.\nIf the balloon stays off the floor for 1.5 seconds, the warning expires and play continues."
+text = "HOW TO PLAY"
 autowrap_mode = 2
 
 [node name="BackButton" type="Button" parent="RulesPanel/Content"]

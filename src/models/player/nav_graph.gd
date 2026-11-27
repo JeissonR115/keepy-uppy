@@ -1,7 +1,8 @@
 class_name NavGraph
 extends AStar2D
 
-const SCHEMA_VERSION := 3
+const SCHEMA_VERSION := 4
+const PREVIOUS_SCHEMA_VERSION := 3
 const LEGACY_SCHEMA_VERSION := 2
 const NODE_KINDS := ["support", "wall_contact"]
 const EDGE_ACTIONS := [
@@ -11,6 +12,7 @@ const EDGE_ACTIONS := [
 	"FALL",
 	"DROP_THROUGH",
 	"WALL_JUMP",
+	"CLIMB",
 ]
 
 var level_id: String = ""
@@ -25,11 +27,15 @@ func load_graph(graph: Dictionary, expected_level: String = "") -> bool:
 	var version: Variant = graph.get("schema_version")
 	if (
 		not _is_integer(version)
-		or int(version) not in [LEGACY_SCHEMA_VERSION, SCHEMA_VERSION]
+		or int(version) not in [
+			LEGACY_SCHEMA_VERSION,
+			PREVIOUS_SCHEMA_VERSION,
+			SCHEMA_VERSION,
+		]
 	):
 		return _reject(
-			"Graph schema_version must be %d or %d."
-			% [LEGACY_SCHEMA_VERSION, SCHEMA_VERSION]
+			"Graph schema_version must be %d, %d, or %d."
+			% [LEGACY_SCHEMA_VERSION, PREVIOUS_SCHEMA_VERSION, SCHEMA_VERSION]
 		)
 	var graph_level: Variant = graph.get("level")
 	if typeof(graph_level) != TYPE_STRING or graph_level.strip_edges().is_empty():
@@ -57,8 +63,11 @@ func load_graph(graph: Dictionary, expected_level: String = "") -> bool:
 			return _reject("Graph node %d requires a finite position with x and y." % id)
 		var node_kind: Variant = node_data.get("kind", "support")
 		if (
-			(version == SCHEMA_VERSION and not node_data.has("kind"))
-			or (version == SCHEMA_VERSION and typeof(node_kind) != TYPE_STRING)
+			(int(version) >= PREVIOUS_SCHEMA_VERSION and not node_data.has("kind"))
+			or (
+				int(version) >= PREVIOUS_SCHEMA_VERSION
+				and typeof(node_kind) != TYPE_STRING
+			)
 			or not NODE_KINDS.has(node_kind)
 		):
 			return _reject("Graph node %d has an unsupported kind." % id)
@@ -98,7 +107,11 @@ func load_graph(graph: Dictionary, expected_level: String = "") -> bool:
 		if from_id == to_id:
 			return _reject("Graph edge %d -> %d must connect distinct nodes." % [from_id, to_id])
 		var action: Variant = edge_data.get("action")
-		if typeof(action) != TYPE_STRING or not EDGE_ACTIONS.has(action):
+		if (
+			typeof(action) != TYPE_STRING
+			or not EDGE_ACTIONS.has(action)
+			or (action == "CLIMB" and int(version) < SCHEMA_VERSION)
+		):
 			return _reject("Graph edge %d -> %d has an unsupported action." % [from_id, to_id])
 		var cost: Variant = edge_data.get("cost")
 		if not _is_number(cost) or not is_finite(float(cost)) or float(cost) <= 0.0:

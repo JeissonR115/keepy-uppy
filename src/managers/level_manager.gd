@@ -89,12 +89,14 @@ func _configure_safe_boundaries(arena: ArenaData) -> void:
 	_add_safe_boundary(
 		"SafeLeftBoundary",
 		Vector2(safe_bounds.position.x - boundary_depth * 0.5, safe_bounds.get_center().y),
-		Vector2(boundary_depth, safe_bounds.size.y + boundary_depth * 2.0)
+		Vector2(boundary_depth, safe_bounds.size.y + boundary_depth * 2.0),
+		true
 	)
 	_add_safe_boundary(
 		"SafeRightBoundary",
 		Vector2(safe_bounds.end.x + boundary_depth * 0.5, safe_bounds.get_center().y),
-		Vector2(boundary_depth, safe_bounds.size.y + boundary_depth * 2.0)
+		Vector2(boundary_depth, safe_bounds.size.y + boundary_depth * 2.0),
+		true
 	)
 	_add_safe_boundary(
 		"SafeCeilingBoundary",
@@ -106,13 +108,16 @@ func _configure_safe_boundaries(arena: ArenaData) -> void:
 func _add_safe_boundary(
 	boundary_name: String,
 	boundary_position: Vector2,
-	shape_size: Vector2
+	shape_size: Vector2,
+	climbable_wall: bool = false,
 ) -> void:
 	var boundary := StaticBody2D.new()
 	boundary.name = boundary_name
 	boundary.position = boundary_position
 	boundary.collision_layer = 1
 	boundary.collision_mask = 0
+	if climbable_wall:
+		boundary.add_to_group("climbable_wall")
 	var collision_shape := CollisionShape2D.new()
 	var rectangle := RectangleShape2D.new()
 	rectangle.size = shape_size

@@ -1,13 +1,14 @@
 # Bundled navigation graphs
 
-These schema version 3 graphs are generated from each arena's collision
+These schema version 4 graphs are generated from each arena's collision
 geometry and the current `PlayerController` physics. `support` nodes come from
 raycast-detected floors and platforms; `wall_contact` nodes come from vertical
 collision faces and record `wall_side` as `left` or `right`. Both node kinds
 pass player-shape clearance checks. Directed edges are included only after an
 isolated physics probe reaches the target with the recorded action and measured
-travel cost. The loader remains compatible with version 2 support-only graphs
-while bundled data is regenerated.
+travel cost. Actions include verified wall climbing (`CLIMB`) between adjacent
+wall-contact anchors. The loader remains compatible with version 2 support-only
+graphs and version 3 wall-aware graphs while bundled data is regenerated.
 
 Regenerate all four files after changing arena geometry or movement:
 

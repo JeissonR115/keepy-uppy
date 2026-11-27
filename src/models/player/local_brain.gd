@@ -28,6 +28,14 @@ func _init(owner: PlayerController) -> void:
 
 
 func decide(delta: float = 1.0 / 60.0) -> CPUIntent:
+	return _decide(delta, false)
+
+
+func decide_with_stationary_tracking(delta: float) -> CPUIntent:
+	return _decide(delta, true)
+
+
+func _decide(delta: float, stationary_tracking_updated: bool) -> CPUIntent:
 	_clear_intents()
 	var next_state := State.INACTIVE
 	var active_cpu_match := (
@@ -45,8 +53,20 @@ func decide(delta: float = 1.0 / 60.0) -> CPUIntent:
 			next_state = State.CPU_TURNO_RIVAL
 	if next_state != state:
 		_enter_state(next_state)
+	if not stationary_tracking_updated:
+		update_stationary_balloon_tracking(
+			player.balloon,
+			delta,
+			state == State.CPU_TURNO_PROPIO and not player.balloon.waiting_for_first_touch,
+		)
 	if state == State.INACTIVE:
 		return intent
+	if state == State.CPU_TURNO_PROPIO and stationary_balloon_target_active:
+		var contact_prediction := player.balloon.predict_normal_contact_result(player)
+		set_balloon_contact_suppressed(
+			player,
+			float(contact_prediction["resulting_velocity"].y) > 0.0,
+		)
 	_update_reaction_for_balloon_direction()
 	if _reaction_remaining > 0.0:
 		_reaction_remaining = maxf(_reaction_remaining - delta, 0.0)
@@ -67,6 +87,7 @@ func reset() -> void:
 	prediction_error_offset = Vector2.ZERO
 	obstruction_selected = false
 	_clear_intents()
+	reset_stationary_balloon_tracking()
 
 
 func seed_for_match(seed_value: int) -> void:
@@ -133,6 +154,8 @@ func _select_obstruction_decision() -> void:
 func _decide_own_turn() -> void:
 	var target_position: Vector2
 	if player.balloon.waiting_for_first_touch:
+		target_position = player.balloon.global_position
+	elif stationary_balloon_target_active:
 		target_position = player.balloon.global_position
 	else:
 		var prediction := predict_interception(

@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://src/scenes/levels/sky_towers.tscn" id="1_map"]
 [ext_resource type="Script" uid="uid://d03hdibm6eduq" path="res://src/resources/arena_data.gd" id="2_data"]
-[ext_resource type="Texture2D" uid="uid://dyi3rikotdicw" path="res://assets/sprites/arena/sky_towers_preview.svg" id="3_preview"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arena/previews/sky-towers.png" id="3_preview"]
 
 [resource]
 script = ExtResource("2_data")

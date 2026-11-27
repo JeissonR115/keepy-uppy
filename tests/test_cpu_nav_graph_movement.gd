@@ -82,11 +82,36 @@ func _run_test() -> void:
 	):
 		return
 
+	var climb_edge := _find_climb_edge(graph)
+	if not _expect(
+		climb_edge.size() == 2,
+		"Generated Classic graph has no verified CLIMB transition."
+	):
+		return
+	var climb_start := int(climb_edge[0])
+	var climb_target := int(climb_edge[1])
+	player.reset_for_round(graph.get_point_position(climb_start))
+	var climb_brain := NAV_GRAPH_BRAIN.new() as NavGraphBrain
+	player.cpu_controller.set_brain(climb_brain)
+	if not _expect(
+		climb_brain.configure(player, graph, climb_start, climb_target),
+		"Could not configure the generated CLIMB route: %s" % climb_brain.last_error
+	):
+		return
+	if not await _wait_for_route(climb_brain, 120):
+		return
+	if not _expect(
+		player.global_position.distance_to(graph.get_point_position(climb_target)) <= 8.0
+		and player._climbable_wall_direction_within(4.0) != 0.0,
+		"CPU did not finish its generated CLIMB route at the wall anchor."
+	):
+		return
+
 	if not await _verify_stall_and_unreachable_route(player):
 		return
 	main_scene.queue_free()
 	await process_frame
-	print("CPU completed a jump/drop-through route and reported blocked or unreachable routes.")
+	print("CPU completed jump, drop-through, and climb routes and reported blocked routes.")
 	quit()
 
 
@@ -100,14 +125,51 @@ func _find_platform_pair(graph: NavGraph, floor_node: int) -> int:
 	return -1
 
 
+func _find_climb_edge(graph: NavGraph) -> Array[int]:
+	for from_id: int in graph.get_point_ids():
+		for to_id: int in graph.get_point_connections(from_id):
+			if graph.get_edge_action(from_id, to_id) == "CLIMB":
+				return [from_id, to_id]
+	return []
+
+
 func _wait_for_route(brain: NavGraphBrain, max_frames: int) -> bool:
 	for _frame in range(max_frames):
 		if brain.route_complete or brain.route_stalled:
 			break
 		await physics_frame
+	var current_action := ""
+	var current_side := ""
+	var current_expected_wall_direction := 0.0
+	var current_from_position := Vector2.ZERO
+	if brain.graph != null and brain.route_index < brain.route.size() - 1:
+		var current_from := int(brain.route[brain.route_index])
+		current_action = brain.graph.get_edge_action(
+			current_from,
+			int(brain.route[brain.route_index + 1])
+		)
+		current_side = brain.graph.get_wall_side(current_from)
+		current_expected_wall_direction = brain._wall_direction_for_side(current_side)
+		current_from_position = brain.graph.get_point_position(current_from)
 	return _expect(
 		brain.route_complete and not brain.route_stalled,
-		"CPU route did not complete: %s" % brain.last_error
+		"CPU route did not complete: action=%s route=%s index=%d from=%s side=%s expected_wall=%s position=%s wall=%s movement=%d grab=%s up=%s down=%s stamina=%s, %s."
+		% [
+			current_action,
+			brain.route,
+			brain.route_index,
+			current_from_position,
+			current_side,
+			current_expected_wall_direction,
+			brain.player.global_position if is_instance_valid(brain.player) else Vector2.ZERO,
+			brain.player._climbable_wall_direction_within(4.0),
+			brain.player.movement_state,
+			brain.player.cpu_controller.intents.grab,
+			brain.player.cpu_controller.intents.up,
+			brain.player.cpu_controller.intents.down,
+			brain.player.climb_stamina,
+			brain.last_error,
+		]
 	)
 
 

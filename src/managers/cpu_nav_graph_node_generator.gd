@@ -49,6 +49,7 @@ static func generate_nodes(tree: SceneTree, arena_data: ArenaData) -> Dictionary
 	var right := bounds.end.x - half_width
 	var spacing := maxf(footprint.size.x * 3.0, 12.0)
 	var wall_spacing := maxf(footprint.size.y * 0.75, 8.0)
+	var wall_probe_offset := maxf(footprint.size.x * 2.0, 12.0)
 	var column_count := maxi(ceili((right - left) / spacing), 1)
 	var wall_sample_top := bounds.position.y + footprint.size.y * 0.5
 	var wall_sample_bottom := bounds.end.y - footprint.size.y * 0.5
@@ -112,7 +113,7 @@ static func generate_nodes(tree: SceneTree, arena_data: ArenaData) -> Dictionary
 			float(sample_index) / float(wall_sample_count)
 		)
 		var wall_surfaces := _walls_at_height(
-			space, y, bounds, query_mask, exclusions
+			space, y, bounds, query_mask, exclusions, wall_probe_offset
 		)
 		for wall: Dictionary in wall_surfaces:
 			wall_samples += 1
@@ -225,8 +226,25 @@ static func _walls_at_height(
 	bounds: Rect2,
 	collision_mask: int,
 	exclusions: Array[RID],
+	left_probe_offset: float,
 ) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
+	var left_boundary_query := PhysicsRayQueryParameters2D.create(
+		Vector2(bounds.position.x + left_probe_offset, y),
+		Vector2(bounds.position.x, y),
+		collision_mask,
+		exclusions,
+	)
+	left_boundary_query.collide_with_areas = false
+	var left_boundary_hit := space.intersect_ray(left_boundary_query)
+	if (
+		not left_boundary_hit.is_empty()
+		and absf(Vector2(left_boundary_hit["normal"]).x) >= WALL_NORMAL_X
+	):
+		result.append({
+			"position": left_boundary_hit["position"],
+			"normal": left_boundary_hit["normal"],
+		})
 	var ray_start_x := bounds.position.x
 	for _surface_index in range(MAX_SURFACES_PER_COLUMN):
 		if ray_start_x >= bounds.end.x:

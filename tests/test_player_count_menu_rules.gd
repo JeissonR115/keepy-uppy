@@ -25,8 +25,8 @@ func _run_test() -> void:
 	var initial_bot_enabled := player_2.bot_enabled
 	if not _expect(
 		menu.menu_buttons.size() == 6
-		and menu.menu_buttons[5].text.contains("GAME RULES"),
-		"Initial selector does not expose the GAME RULES option."
+		and menu.menu_buttons[5].text.contains("HOW TO PLAY"),
+		"Initial selector does not expose the HOW TO PLAY option."
 	):
 		return
 
@@ -64,19 +64,53 @@ func _run_test() -> void:
 		menu.showing_rules
 		and menu.rules_panel.visible
 		and not menu.player_panel.visible
-		and rules_text.contains("last player to touch")
+		and rules_text.contains("last player to rescue")
 		and rules_text.contains("1.5 seconds")
-		and rules_text.contains("opponent of the opening server"),
-		"Rules screen did not show the current scoring and 1.5-second fault rules."
+		and rules_text.contains("opponent of the opening server")
+		and rules_text.contains("player 1 controls")
+		and rules_text.contains("player 2 controls")
+		and rules_text.contains("one-way platforms"),
+		"How-to-play screen did not show the current rules and movement instructions."
 	):
 		return
 	if not _expect(
 		manager.match_state == initial_match_state
 		and menu.test_cpu_mode == initial_test_mode
 		and player_2.bot_enabled == initial_bot_enabled,
-		"Opening game rules changed the match state or selected mode."
+		"Opening How to Play changed the match state or selected mode."
 	):
 		return
+
+	var left_action := PlayerActionCatalog.action_name(
+		PlayerActionCatalog.PLAYER_ONE_PREFIX, PlayerActionCatalog.ACTION_LEFT
+	)
+	var down_action := PlayerActionCatalog.action_name(
+		PlayerActionCatalog.PLAYER_TWO_PREFIX, PlayerActionCatalog.ACTION_DOWN
+	)
+	var saved_left_events := InputMap.action_get_events(left_action)
+	var saved_down_events := InputMap.action_get_events(down_action)
+	var remapped_event := InputEventKey.new()
+	remapped_event.physical_keycode = KEY_Z
+	InputMap.action_erase_events(left_action)
+	InputMap.action_add_event(left_action, remapped_event)
+	InputMap.action_erase_events(down_action)
+	menu.keyboard_navigator.cancelled.emit()
+	menu._open_rules()
+	var remapped_text := menu.rules_text.text
+	if not _expect(
+		remapped_text.contains("LEFT %s" % remapped_event.as_text())
+		and remapped_text.contains("DOWN UNBOUND"),
+		"How-to-play controls did not reflect remapped or unassigned keys."
+	):
+		return
+	InputMap.action_erase_events(left_action)
+	InputMap.action_erase_events(down_action)
+	for event: InputEvent in saved_left_events:
+		InputMap.action_add_event(left_action, event)
+	for event: InputEvent in saved_down_events:
+		InputMap.action_add_event(down_action, event)
+	menu.keyboard_navigator.cancelled.emit()
+	menu._open_rules()
 
 	menu.keyboard_navigator.cancelled.emit()
 	if not _expect(
@@ -91,7 +125,7 @@ func _run_test() -> void:
 	menu.back_rules_button.pressed.emit()
 	if not _expect(
 		not menu.showing_rules and menu.player_panel.visible,
-		"Rules screen Back button did not return to the initial selector."
+		"How-to-play Back button did not return to the initial selector."
 	):
 		return
 	if not _expect(
@@ -104,5 +138,5 @@ func _run_test() -> void:
 
 	main_scene.queue_free()
 	await process_frame
-	print("Initial game-rules screen navigation, content, and match-state preservation verified.")
+	print("Initial How-to-Play navigation, current bindings, and match-state preservation verified.")
 	quit()

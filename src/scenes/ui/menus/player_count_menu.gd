@@ -10,7 +10,7 @@ const PLAYER_COUNT_OPTIONS: Array[String] = [
 	"TEST CPU",
 	"KEYBOARD CONTROLS",
 	"AUDIO SETTINGS",
-	"GAME RULES",
+	"HOW TO PLAY",
 ]
 const TEST_CPU_BRAIN_SCRIPT := preload("res://src/models/player/test_cpu_brain.gd")
 const NAV_GRAPH_OVERLAY_SCRIPT := preload("res://src/models/player/nav_graph_overlay.gd")
@@ -195,10 +195,51 @@ func _open_rules() -> void:
 	if not visible or showing_levels or showing_rules:
 		return
 	audio_manager.call("play", "menu_select")
+	rules_text.text = _build_how_to_play_text()
 	showing_rules = true
 	player_panel.visible = false
 	rules_panel.visible = true
 	_refresh_selection()
+
+
+func _build_how_to_play_text() -> String:
+	var lines := PackedStringArray([
+		"SCORING AND FAULTS",
+		"Touch the balloon only on your turn; an out-of-turn touch gives the point to your opponent.",
+		"If the balloon reaches the floor after a point-valid touch, the last player to rescue it scores. If nobody touched it validly, the opponent of the opening server scores.",
+		"A downward hit followed by floor contact within 1.5 seconds is replayed without a point. The same player's next consecutive downward fault costs one point (minimum 0); the opponent serves. If the balloon stays above the floor for 1.5 seconds, the warning expires and play continues.",
+		"",
+		"MOVEMENT",
+		"Hold left or right to move. Jump and dash to reach the balloon. Grab plus up/down climbs a wall; down plus jump drops through one-way platforms.",
+		"Balloon contact is automatic; there is no separate hit button.",
+		"",
+	])
+	for player_data: Dictionary in PlayerActionCatalog.PLAYERS:
+		var prefix := str(player_data["prefix"])
+		lines.append("%s CONTROLS" % str(player_data["heading"]))
+		lines.append("LEFT %s | RIGHT %s | UP %s | DOWN %s" % [
+			_action_binding_text(prefix, PlayerActionCatalog.ACTION_LEFT),
+			_action_binding_text(prefix, PlayerActionCatalog.ACTION_RIGHT),
+			_action_binding_text(prefix, PlayerActionCatalog.ACTION_UP),
+			_action_binding_text(prefix, PlayerActionCatalog.ACTION_DOWN),
+		])
+		lines.append("JUMP %s | DASH %s | GRAB %s" % [
+			_action_binding_text(prefix, PlayerActionCatalog.ACTION_JUMP),
+			_action_binding_text(prefix, PlayerActionCatalog.ACTION_DASH),
+			_action_binding_text(prefix, PlayerActionCatalog.ACTION_GRAB),
+		])
+		lines.append("")
+	return "\n".join(lines)
+
+
+func _action_binding_text(player_prefix: String, action_suffix: String) -> String:
+	var action_name := PlayerActionCatalog.action_name(player_prefix, action_suffix)
+	var bindings := PackedStringArray()
+	if InputMap.has_action(action_name):
+		for event: InputEvent in InputMap.action_get_events(action_name):
+			if event is InputEventKey:
+				bindings.append(event.as_text())
+	return " / ".join(bindings) if not bindings.is_empty() else "UNBOUND"
 
 
 func _select_player_count(player_count: int) -> void:
@@ -278,6 +319,7 @@ func _start_test_cpu_debug() -> void:
 	var debug_panel = CPU_DEBUG_PANEL_SCRIPT.new()
 	debug_panel.name = "CPUTestDebugPanel"
 	get_parent().add_child(debug_panel)
+	debug_panel.set_graph_summary(level_manager.active_nav_graph, level_manager.active_arena)
 	var debug_controller = CPU_TEST_DEBUG_CONTROLLER_SCRIPT.new()
 	debug_controller.name = "CPUTestDebugController"
 	get_parent().add_child(debug_controller)

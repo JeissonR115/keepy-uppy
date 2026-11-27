@@ -43,6 +43,7 @@ func capture(
 	intent.jump = cpu_intent.jump
 	intent.dash = cpu_intent.dash
 	intent.dash_direction = cpu_intent.dash_direction
+	intent.up = cpu_intent.up
 	intent.down = cpu_intent.down
 	intent.grab = cpu_intent.grab
 	route_change_reason = route_reason

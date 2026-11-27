@@ -26,8 +26,8 @@ In Test CPU mode, the CPU SHALL autonomously select and follow a reachable navig
 - **THEN** la selección de destino no añade errores de predicción ni decisiones de obstrucción aleatorias
 
 #### Scenario: Follow a stationary balloon on the CPU's turn
-- **WHEN** terminó el saque inicial, el turno pertenece al CPU y el globo está inmóvil o no ofrece una intercepción descendente segura
-- **THEN** continúa avanzando hacia una posición alcanzable y acotada cercana al globo, sin quedarse detenido en su propia posición ni ejecutar un golpe descendente
+- **WHEN** terminó el saque inicial, el turno pertenece al CPU y la velocidad del globo permanece en cero continuamente durante más de 0,5 segundos
+- **THEN** la CPU deja de perseguir una intercepción calculada y navega hacia la posición actual del globo, manteniendo las restricciones de contacto
 
 #### Scenario: Resume predicted interception after balloon motion
 - **WHEN** el globo vuelve a moverse y existe una intercepción descendente segura

@@ -18,9 +18,12 @@ func get_axis(negative_action: String, positive_action: String) -> float:
 func vertical_intent(
 	bot_enabled: bool = false,
 	bot_active: bool = false,
-	cpu_down_intent: bool = false
+	cpu_down_intent: bool = false,
+	cpu_up_intent: bool = false,
 ) -> float:
 	if bot_enabled:
+		if bot_active and cpu_up_intent:
+			return -1.0
 		return 1.0 if bot_active and cpu_down_intent else 0.0
 	return get_axis(PlayerActionCatalog.ACTION_UP, PlayerActionCatalog.ACTION_DOWN)
 

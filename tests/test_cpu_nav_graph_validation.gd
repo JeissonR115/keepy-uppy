@@ -89,13 +89,35 @@ func _test_schema_and_diagnostics() -> bool:
 		],
 	}
 	var graph := NAV_GRAPH_SCRIPT.new() as NavGraph
-	if not _expect(graph.load_graph(sample), "Version 3 edge types failed schema validation."):
+	if not _expect(graph.load_graph(sample), "Current graph edge types failed schema validation."):
+		return false
+	var previous_schema := sample.duplicate(true)
+	previous_schema.schema_version = NAV_GRAPH_SCRIPT.PREVIOUS_SCHEMA_VERSION
+	if not _expect(
+		graph.load_graph(previous_schema),
+		"Previous schema version 3 graphs stopped loading."
+	):
+		return false
+	var climb_graph := sample.duplicate(true)
+	climb_graph.edges[0].action = "CLIMB"
+	if not _expect(
+		graph.load_graph(climb_graph),
+		"Current schema rejected the CLIMB edge action."
+	):
+		return false
+	var previous_climb_graph := climb_graph.duplicate(true)
+	previous_climb_graph.schema_version = NAV_GRAPH_SCRIPT.PREVIOUS_SCHEMA_VERSION
+	if not _expect(
+		not graph.load_graph(previous_climb_graph)
+		and graph.last_error.contains("unsupported action"),
+		"Previous schema accepted a CLIMB action it cannot execute."
+	):
 		return false
 	var invalid := sample.duplicate(true)
 	invalid.edges[0].action = "DROP"
 	if not _expect(
 		not graph.load_graph(invalid) and graph.last_error.contains("unsupported action"),
-		"An untyped edge was accepted by schema version 3."
+		"An untyped edge was accepted by the current schema."
 	):
 		return false
 	var disconnected := sample.duplicate(true)

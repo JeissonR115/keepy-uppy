@@ -37,6 +37,8 @@ func _run_test() -> void:
 		var positions: Dictionary = {}
 		var support_count := 0
 		var wall_count := 0
+		var left_boundary_node := false
+		var right_boundary_node := false
 		for node: Dictionary in nodes:
 			var node_id := int(node["id"])
 			var position_data: Dictionary = node["position"]
@@ -52,6 +54,14 @@ func _run_test() -> void:
 				return
 			if kind == "wall_contact":
 				wall_count += 1
+				left_boundary_node = (
+					left_boundary_node
+					or position.x <= arena_data.playable_bounds.position.x + 20.0
+				)
+				right_boundary_node = (
+					right_boundary_node
+					or position.x >= arena_data.playable_bounds.end.x - 20.0
+				)
 				if not _expect(
 					wall_side in ["left", "right"],
 					"Wall node %d has no valid side in %s." % [node_id, arena_data.id],
@@ -69,12 +79,22 @@ func _run_test() -> void:
 		if not _expect(
 			support_count > 0
 			and wall_count > 0
+			and left_boundary_node
+			and right_boundary_node
 			and int(result.get("support_samples", 0)) >= support_count
 			and int(result.get("clearance_checks", 0)) >= support_count
 			and int(result.get("wall_samples", 0)) >= wall_count
 			and int(result.get("wall_clearance_checks", 0)) >= wall_count,
-			"Support or wall nodes were not all derived from geometry and clearance checks in %s."
-			% arena_data.id,
+			"Support or boundary wall nodes failed geometry checks in %s: supports=%d walls=%d left=%s right=%s wall_samples=%d clearances=%d."
+			% [
+				arena_data.id,
+				support_count,
+				wall_count,
+				left_boundary_node,
+				right_boundary_node,
+				int(result.get("wall_samples", 0)),
+				int(result.get("wall_clearance_checks", 0)),
+			],
 		):
 			return
 		if arena_data.id != "primary-flat" and not _expect(

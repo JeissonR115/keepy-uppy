@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://cg60wj8d6e4bf" path="res://src/scenes/levels/arena_classic.tscn" id="1_heycr"]
 [ext_resource type="Script" uid="uid://d03hdibm6eduq" path="res://src/resources/arena_data.gd" id="2_xm3tx"]
-[ext_resource type="Texture2D" uid="uid://bj7aq4xlvk8js" path="res://assets/sprites/arena/classic_preview.svg" id="3_preview"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arena/previews/classic.png" id="3_preview"]
 
 [resource]
 script = ExtResource("2_xm3tx")

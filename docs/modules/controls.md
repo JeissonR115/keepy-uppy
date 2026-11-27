@@ -46,6 +46,8 @@ Este módulo define las acciones para ambos jugadores, las traduce desde el Inpu
 
 La carrera acelera automáticamente hasta 130 px/s al mantener una dirección; no hay una tecla separada de boost. Las claves de boost que queden en archivos de configuración antiguos se ignoran.
 
+La guía `HOW TO PLAY` muestra las asignaciones activas de ambos jugadores, incluyendo teclas reasignadas y acciones sin asignar. Además de izquierda/derecha, arriba/abajo se usa con agarrar para escalar paredes; abajo + salto atraviesa plataformas de un solo sentido. El contacto con el globo es automático.
+
 Los nombres y las teclas predeterminadas están en `PlayerActionCatalog`. `ControlSettingsManager.SETTINGS_VERSION` es `1`, la ruta local es `user://controls.cfg`; Escape, F1–F12, modificadores y combinaciones con modificadores se reservan.
 
 ## Flujo de ejecución

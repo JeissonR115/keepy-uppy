@@ -21,22 +21,74 @@ func _run_test() -> void:
 	menu._select_player_count(2)
 	menu._select_level("classic")
 	var player: PlayerController = main_scene.get_node("Arena/Player1")
+	var player_2: PlayerController = main_scene.get_node("Arena/Player2")
 	var balloon: BalloonController = main_scene.get_node("Arena/Balloon")
-	var map: Node = main_scene.get_node("Arena/MapRoot/ClassicArenaGeometry")
+	var level_manager := main_scene.get_node("Arena/LevelManager") as LevelManager
 	balloon.reset_round(Vector2(160, 32))
 	balloon.gravity_scale = 0.0
-	player.global_position = Vector2(14, 100)
-	player.velocity = Vector2.ZERO
-	if not _expect(is_zero_approx(player.call("_climbable_wall_direction_within", 2.0)), "Ordinary arena boundary was treated as climbable."):
-		return
-	Input.action_press("player_1_grab")
-	Input.action_press("player_1_up")
-	await physics_frame
-	if not _expect(player.movement_state != PlayerController.MovementState.CLIMB, "Player climbed an ordinary arena boundary."):
-		return
-	Input.action_release("player_1_grab")
-	Input.action_release("player_1_up")
+	for arena_id in ["primary-flat", "hazard-arena", "classic", "sky-towers"]:
+		if not _expect(
+			level_manager.select_arena(arena_id),
+			"Could not load arena %s for boundary climbing." % arena_id
+		):
+			return
+		await physics_frame
+		var bounds: Rect2 = level_manager.active_arena.playable_bounds
+		for side in ["left", "right"]:
+			Input.action_release("player_1_grab")
+			Input.action_release("player_1_up")
+			Input.action_release("player_1_jump")
+			var wall_direction := 1.0 if side == "left" else -1.0
+			var spawn_x := bounds.position.x + 11.0 if side == "left" else bounds.end.x - 11.0
+			player.reset_for_round(Vector2(spawn_x, bounds.get_center().y))
+			for _frame in range(2):
+				await physics_frame
+			if not _expect(
+				is_equal_approx(
+					player.call("_climbable_wall_direction_within", 2.0),
+					wall_direction
+				),
+				"%s boundary was not recognized as climbable in %s." % [side, arena_id]
+			):
+				return
+			Input.action_press("player_1_grab")
+			Input.action_press("player_1_up")
+			for _frame in range(3):
+				await physics_frame
+			if not _expect(
+				player.movement_state == PlayerController.MovementState.CLIMB
+				and player.velocity.y < 0.0,
+				"Player could not climb the %s boundary in %s." % [side, arena_id]
+			):
+				return
+			Input.action_release("player_1_up")
+			Input.action_press("player_1_jump")
+			player.jump_buffer_timer = 0.08
+			await physics_frame
+			if not _expect(
+				player.movement_state != PlayerController.MovementState.CLIMB
+				and signf(player.velocity.x) == wall_direction
+				and player.velocity.y < 0.0,
+				"Wall jump failed to leave the %s boundary in %s." % [side, arena_id]
+			):
+				return
+			Input.action_release("player_1_grab")
+			Input.action_release("player_1_jump")
+			await physics_frame
 
+	var bounds: Rect2 = level_manager.active_arena.playable_bounds
+	player.reset_for_round(bounds.get_center())
+	player_2.reset_for_round(bounds.get_center() + Vector2(22.0, 0.0))
+	await physics_frame
+	if not _expect(
+		is_zero_approx(player.call("_climbable_wall_direction_within", 30.0)),
+		"The other player was incorrectly treated as a climbable wall."
+	):
+		return
+	if not _expect(level_manager.select_arena("classic"), "Could not reload Classic Court."):
+		return
+	await physics_frame
+	var map: Node = level_manager.active_map
 	player.global_position = Vector2(69, 100)
 	player.velocity = Vector2.ZERO
 	await physics_frame

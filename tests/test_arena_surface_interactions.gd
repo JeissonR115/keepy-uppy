@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ARENA_TILE_SET := preload("res://assets/sprites/arena/arena_tileset.tres")
+
 
 func _initialize() -> void:
 	call_deferred("_run_test")
@@ -26,28 +28,37 @@ func _run_test() -> void:
 	await physics_frame
 	var arena: Node = main_scene.get_node("Arena")
 	var map: Node2D = arena.get_node("MapRoot/ClassicArenaGeometry")
+	_add_trampoline_fixture(map, Vector2(160.0, 120.0))
 	var balloon: BalloonController = arena.get_node("Balloon")
 	var player: PlayerController = arena.get_node("Player1")
+	var player_2: PlayerController = arena.get_node("Player2")
 	var match_manager: MatchManager = arena.get_node("MatchManager")
+	match_manager.round_intermission = 5.0
+	match_manager.setup_generation += 1
+	match_manager.match_state = MatchManager.MatchState.ACTIVE
+	match_manager.accepting_gameplay_input = true
+	match_manager.set_physics_process(false)
+	player.global_position = Vector2(32.0, 32.0)
+	player_2.global_position = Vector2(288.0, 32.0)
+	player.set_physics_process(false)
+	player_2.set_physics_process(false)
 	var entered_bodies: Array[String] = []
 	balloon.body_entered.connect(func(body: Node) -> void: entered_bodies.append("%s:%s" % [body.name, body.get_groups()]))
-	match_manager.round_intermission = 0.05
-	match_manager.restart_match()
 
 	balloon.reset_round(Vector2(88, 90))
 	balloon.gravity_scale = 0.0
 	balloon.linear_velocity = Vector2(0, 100)
-	for _frame in range(24):
+	for _frame in range(40):
 		await physics_frame
-	if not _expect(balloon.global_position.y > 122.0 and not balloon.ground_contact_reported, "Balloon did not pass through the player-only one-way platform: y=%s reported=%s mask=%s." % [balloon.global_position.y, balloon.ground_contact_reported, balloon.collision_mask]):
+	if not _expect(balloon.global_position.y > 122.0 and not balloon.ground_contact_reported, "Balloon did not pass through the player-only one-way platform: position=%s velocity=%s reported=%s mask=%s frozen=%s waiting=%s." % [balloon.global_position, balloon.linear_velocity, balloon.ground_contact_reported, balloon.collision_mask, balloon.freeze, balloon.waiting_for_first_touch]):
 		return
 
-	balloon.reset_round(Vector2(168, 40))
+	balloon.reset_round(Vector2(168, 90))
 	balloon.gravity_scale = 0.0
 	balloon.linear_velocity = Vector2(0, 100)
 	for _frame in range(40):
 		await physics_frame
-	if not _expect(balloon.linear_velocity.y < -100.0 and not balloon.ground_contact_reported, "Trampoline did not bounce the balloon upward without scoring."):
+	if not _expect(balloon.linear_velocity.y < -100.0 and not balloon.ground_contact_reported, "Trampoline did not bounce the balloon upward without scoring: pos=%s velocity=%s fixture=%s." % [balloon.global_position, balloon.linear_velocity, map.get_node("TrampolineFixture").get_used_cells()]):
 		return
 
 	balloon.reset_round(Vector2(48, 88))
@@ -68,10 +79,12 @@ func _run_test() -> void:
 
 	balloon.reset_round(Vector2(40, 40))
 	balloon.gravity_scale = 0.0
-	player.global_position = Vector2(168, 56)
+	player.global_position = Vector2(168, 112)
 	player.velocity = Vector2(0, 100)
+	player.set_physics_process(true)
 	for _frame in range(12):
 		await physics_frame
+	player.set_physics_process(false)
 	if not _expect(player.velocity.y < 0.0, "Player did not receive an upward trampoline launch."):
 		return
 
@@ -79,6 +92,7 @@ func _run_test() -> void:
 	balloon.gravity_scale = 0.0
 	balloon.linear_velocity = Vector2(0, 100)
 	match_manager.round_intermission = 5.0
+	match_manager.set_physics_process(true)
 	var scoring_contacts := [0]
 	balloon.ground_touched.connect(func() -> void: scoring_contacts[0] += 1)
 	for _frame in range(30):
@@ -97,3 +111,13 @@ func _run_test() -> void:
 	await process_frame
 	print("Balloon platform pass-through, trampoline rebounds, player launch, and scoring-floor response verified.")
 	quit()
+
+
+func _add_trampoline_fixture(map: Node2D, position: Vector2) -> void:
+	var fixture := TileMapLayer.new()
+	fixture.name = "TrampolineFixture"
+	fixture.tile_set = ARENA_TILE_SET
+	fixture.position = position
+	fixture.add_to_group("trampoline")
+	fixture.set_cell(Vector2i.ZERO, 1, Vector2i.ZERO)
+	map.add_child(fixture)

@@ -17,6 +17,6 @@ El bot SHALL obtener del cerebro activo las intenciones horizontal, salto, dash,
 - **WHEN** dos jugadores humanos juegan sin un cerebro de CPU activo
 - **THEN** sus controles y movimiento conservan el comportamiento actual
 
-#### Scenario: Seguir el globo sin intercepción descendente
-- **WHEN** una CPU local tiene el turno y el globo inmóvil o su trayectoria actual no ofrece una intercepción descendente segura
-- **THEN** mantiene una intención de movimiento hacia una posición de aproximación acotada respecto al globo, en vez de quedarse en su posición actual, y no realiza un contacto que produzca un impulso descendente
+#### Scenario: Seguir un globo inmóvil en su turno
+- **WHEN** una CPU local tiene el turno y la velocidad del globo permanece en cero continuamente durante más de 0,5 segundos
+- **THEN** usa la posición actual del globo como objetivo en lugar de la posición de intercepción calculada, sin golpear fuera de turno ni eludir las restricciones de contacto
