@@ -47,7 +47,7 @@ func _run_test() -> void:
 		return
 	var wrong_level := NAV_GRAPH_REPOSITORY.parse_json(
 		"classic",
-		'{"schema_version":1,"level":"sky-towers","nodes":[{"id":1,"position":{"x":0,"y":0}}],"edges":[]}'
+		'{"schema_version":2,"level":"sky-towers","nodes":[{"id":1,"position":{"x":0,"y":0}}],"edges":[]}'
 	)
 	if not _expect(
 		wrong_level.get("graph") == null

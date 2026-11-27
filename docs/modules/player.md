@@ -17,7 +17,7 @@
 - `src/models/player/player_hair.gd` / `player_hair.tscn`: pelo pixelado para ambos jugadores, sin objetos físicos.
 - `src/models/player/player_dash_afterimage.gd` / `player_dash_afterimage.tscn`: copia teñida del fotograma del jugador, desvanecimiento y zona temporal de rescate.
 - `src/models/player/cpu_controller.gd`: estados de CPU derivados del turno activo y decisiones de movimiento, salto y dash.
-- `src/models/player/cpu_interception_predictor.gd`: simulación acotada de intercepción según el grupo de suelo puntuable, con resultado `{found, position, time}`.
+- `src/models/player/cpu_interception_predictor.gd`: simulación acotada de intercepción y trayectoria con rebotes contra colisiones sólidas reales de la arena, límites y suelo puntuable; resultado `{found, position, time}`.
 - `src/models/player/player_action_catalog.gd`: catálogo de teclas, colores de identidad y paleta de movimiento (correr, ascender y caer).
 
 La escena define un `CharacterBody2D` en la capa 2 (`collision_layer = 2`) con máscara `7` (capas 1, 2 y 3: entorno, jugadores y superficies/platforms). La plataforma unidireccional se identifica como bitmask `4` (índice de capa 3). La cápsula física es independiente del sprite: radio 3 px, altura 15 px y offset `(0, 0.5)`. `DashRescueArea` usa máscara `4` para detectar globos en ese bit de capa.
@@ -48,7 +48,7 @@ La escena define un `CharacterBody2D` en la capa 2 (`collision_layer = 2`) con m
 
 ## Interacciones
 
-El controlador obtiene `MatchManager` y `BalloonController` como hermanos dentro de `Arena`. La entrada humana pasa por `PlayerInputReader`; la IA delega la predicción en `CPUInterceptionPredictor` y entrega intenciones a `PlayerController`, que sigue siendo el único responsable de ejecutar el movimiento. La FSM del CPU refleja si el juego está inactivo, si le corresponde el toque o si el turno pertenece al rival. En su turno, calcula una intersección descendente limitada por el horizonte de predicción y persigue ese punto; cuando todavía se espera el saque inicial, persigue el globo directamente. En turno rival, evade primero cualquier trayectoria de amenaza; solo si la zona es segura y la decisión de agresividad lo permite, se posiciona en el trayecto entre el rival y el globo. Todos los contactos, incluso los causados accidentalmente al evadir, pasan por la validación normal de `MatchManager`.
+El controlador obtiene `MatchManager` y `BalloonController` como hermanos dentro de `Arena`. La entrada humana pasa por `PlayerInputReader`; la IA delega la predicción en `CPUInterceptionPredictor` y entrega intenciones a `PlayerController`, que sigue siendo el único responsable de ejecutar el movimiento. La FSM del CPU refleja si el juego está inactivo, si le corresponde el toque o si el turno pertenece al rival. En su turno, calcula una intersección descendente limitada por el horizonte de predicción y persigue ese punto; cuando todavía se espera el saque inicial, persigue el globo directamente. Durante el turno rival, mantiene su contacto suprimido y busca una posición de espera alcanzable próxima a la trayectoria predicha, pero fuera del margen seguro de contacto. Test CPU usa un nodo del grafo y su ruta validada; LocalBrain escoge una posición acotada horizontalmente. Si no hay destino seguro, el bot conserva su evasión. Los contactos pasan por la validación normal de `MatchManager`.
 
 ## Configuración
 

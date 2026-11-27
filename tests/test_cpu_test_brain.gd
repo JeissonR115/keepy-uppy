@@ -19,7 +19,7 @@ func _expect(condition: bool, message: String) -> bool:
 func _graph(nodes: Array[Dictionary], edges: Array[Dictionary]) -> NavGraph:
 	var graph := NAV_GRAPH.new()
 	graph.load_graph(
-		{"schema_version": 1, "level": "brain-test", "nodes": nodes, "edges": edges},
+		{"schema_version": 2, "level": "brain-test", "nodes": nodes, "edges": edges},
 		"brain-test"
 	)
 	return graph
@@ -58,10 +58,10 @@ func _run_test() -> void:
 	manager.expected_balloon_player = manager.player_1
 	cpu.decide(1.0 / 60.0)
 	if not _expect(
-		cpu.get_decision_state_name() == "AVOID"
+		cpu.get_decision_state_name() in ["POSITION", "AVOID"]
 		and player.cpu_balloon_contact_suppressed
 		and not balloon.apply_dash_rescue(player, Vector2.UP),
-		"CPU did not avoid and suppress a balloon contact during the rival's turn."
+		"CPU did not position safely and suppress a balloon contact during the rival's turn."
 	):
 		return
 	balloon._on_player_contact_area_body_entered(player)
@@ -131,6 +131,17 @@ func _run_test() -> void:
 		"CPU did not update its route and retain the previous route when the target node changed."
 	):
 		return
+
+	cpu.route_brain.route_stalled = true
+	cpu.route_brain.last_error = "Route stalled on test edge."
+	cpu.decide(1.0 / 60.0)
+	if not _expect(
+		cpu.reason == "Route stalled on test edge."
+		and cpu.last_route_change_reason.contains("LocalBrain fallback"),
+		"A stalled navigation route did not report and activate the local CPU fallback."
+	):
+		return
+	cpu.set_graph(position_graph)
 
 	balloon.global_position = Vector2(160.0, 156.0)
 	balloon.linear_velocity = Vector2.ZERO

@@ -67,7 +67,7 @@ func _run_test() -> void:
 		"load_nav_graph",
 		{
 			"graph": {
-				"schema_version": 1,
+				"schema_version": 2,
 				"level": "classic",
 				"nodes": [
 					{"id": 1, "position": {"x": 248.0, "y": 144.0}},
@@ -81,7 +81,7 @@ func _run_test() -> void:
 					{"from": 1, "to": 2, "action": "WALK", "cost": 1.0, "bidirectional": true},
 					{"from": 2, "to": 3, "action": "JUMP", "cost": 1.2},
 					{"from": 3, "to": 4, "action": "DASH", "cost": 0.9},
-					{"from": 4, "to": 5, "action": "DROP", "cost": 1.1},
+					{"from": 4, "to": 5, "action": "DROP_THROUGH", "cost": 1.1},
 					{"from": 5, "to": 6, "action": "WALL_JUMP", "cost": 1.8},
 					{"from": 1, "to": 6, "action": "WALK", "cost": 20.0},
 				],
@@ -235,7 +235,7 @@ func _run_test() -> void:
 		"load_nav_graph",
 		{
 			"graph": {
-				"schema_version": 1,
+				"schema_version": 2,
 				"level": "sky-towers",
 				"nodes": [
 					{"id": 10, "position": {"x": 80.0, "y": 120.0}},

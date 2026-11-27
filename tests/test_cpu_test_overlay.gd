@@ -23,13 +23,18 @@ func _run_test() -> void:
 	var graph := NAV_GRAPH.new()
 	graph.load_graph(
 		{
-			"schema_version": 1,
+			"schema_version": 3,
 			"level": "overlay-test",
 			"nodes": [
-				{"id": 1, "position": {"x": 10.0, "y": 20.0}},
-				{"id": 2, "position": {"x": 30.0, "y": 20.0}},
+				{
+					"id": 1,
+					"position": {"x": 10.0, "y": 20.0},
+					"kind": "wall_contact",
+					"wall_side": "left",
+				},
+				{"id": 2, "position": {"x": 30.0, "y": 20.0}, "kind": "support"},
 			],
-			"edges": [{"from": 1, "to": 2, "action": "WALK", "cost": 1.0}],
+			"edges": [{"from": 1, "to": 2, "action": "WALL_JUMP", "cost": 1.0}],
 		},
 		"overlay-test"
 	)
@@ -46,7 +51,7 @@ func _run_test() -> void:
 		PackedInt64Array([1]),
 		1,
 		2,
-		"WALK",
+		"WALL_JUMP",
 		intent,
 		"Interception target changed.",
 		PackedVector2Array([Vector2(24.0, 10.0), Vector2(24.0, 20.0)])
@@ -66,9 +71,12 @@ func _run_test() -> void:
 		and overlay.previous_route == PackedInt64Array([1])
 		and overlay.target_position == Vector2(30.0, 20.0)
 		and overlay.predicted_trajectory.size() == 2
+		and overlay._node_marker_color(1, false) == NavGraphOverlay.WALL_NODE_COLOR
+		and overlay._node_marker_color(2, false) == NavGraphOverlay.NODE_COLOR
+		and overlay._edge_color(1, 2) == NavGraphOverlay.WALL_JUMP_EDGE_COLOR
 		and panel.state_label.text == "STATE: POSITION"
 		and panel.reason_label.text == "WHY: Following graph path."
-		and panel.edge_label.text == "EDGE: 1>2 WALK"
+		and panel.edge_label.text == "EDGE: 1>2 WALL_JUMP"
 		and panel.intent_label.text == "I H1 J1 D0",
 		"CPU debug overlay or panel did not display its decision snapshot."
 	):

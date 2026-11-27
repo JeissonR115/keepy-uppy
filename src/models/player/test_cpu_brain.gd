@@ -63,19 +63,15 @@ func _decide(delta: float) -> CPUIntent:
 		or player.match_manager.match_state != MatchManager.MatchState.ACTIVE
 	):
 		state = State.INACTIVE
-		player.cpu_balloon_contact_suppressed = false
+		set_balloon_contact_suppressed(player, false)
 		reason = "Match is not active."
 		trajectory = PackedVector2Array()
 		return intent
 
 	if player.match_manager.expected_balloon_player != player:
-		state = State.CPU_TURNO_RIVAL
-		decision_state = DecisionState.AVOID
-		player.cpu_balloon_contact_suppressed = true
-		_avoid_balloon(intent)
-		reason = "Waiting for the opponent's turn; keeping clear of the balloon."
-		return intent
+		return _decide_rival_turn(delta, intent)
 
+	set_balloon_contact_suppressed(player, false)
 	state = State.CPU_TURNO_PROPIO
 	var arena_bounds := _balloon_bounds()
 	trajectory = INTERCEPTION_PREDICTOR.trace(
@@ -122,10 +118,57 @@ func _decide(delta: float) -> CPUIntent:
 	decision_state = DecisionState.POSITION
 	reason = "Following the reachable route toward the predicted interception."
 	intent = route_brain.decide(delta)
+	if route_brain.route_stalled:
+		return _use_fallback(delta, route_brain.last_error)
 	if route_brain.route_complete or player.global_position.distance_to(player.balloon.global_position) <= HIT_DISTANCE:
 		decision_state = DecisionState.HIT
 		reason = _approach_for_safe_hit(intent)
 	_update_contact_gate()
+	return intent
+
+
+func _decide_rival_turn(delta: float, intent: CPUIntent) -> CPUIntent:
+	state = State.CPU_TURNO_RIVAL
+	set_balloon_contact_suppressed(player, true)
+	var bounds := _balloon_bounds()
+	trajectory = INTERCEPTION_PREDICTOR.trace(
+		player.balloon, bounds, LOCAL_BRAIN_SCRIPT.DEFAULT_PREDICTION_HORIZON
+	)
+	var safe_distance := player.balloon.player_contact_radius + _player_radius() + 8.0
+	var staging: Dictionary = TARGET_SELECTOR.select_staging_target(
+		graph, player.global_position, trajectory, safe_distance
+	)
+	if not staging.get("found", false):
+		if graph == null:
+			return _use_fallback(delta, "No valid graph is loaded for this arena.")
+		decision_state = DecisionState.AVOID
+		_avoid_balloon(intent)
+		reason = "No reachable safe staging node; keeping clear of the balloon."
+		return intent
+
+	current_node = int(staging["start_node"])
+	var selected_target := int(staging["target_node"])
+	target_position = staging["target_position"]
+	if not _route_initialized or selected_target != target_node:
+		if _route_initialized:
+			previous_route = route_brain.route.duplicate()
+		if not route_brain.configure(player, graph, current_node, selected_target):
+			decision_state = DecisionState.AVOID
+			_avoid_balloon(intent)
+			reason = "Could not configure a safe staging route: %s" % route_brain.last_error
+			return intent
+		target_node = selected_target
+		_route_initialized = true
+		last_route_change_reason = "Safe staging target changed to node %d." % target_node
+	intent = route_brain.decide(delta)
+	if route_brain.route_stalled:
+		_route_initialized = false
+		decision_state = DecisionState.AVOID
+		_avoid_balloon(intent)
+		reason = route_brain.last_error
+		return intent
+	decision_state = DecisionState.POSITION
+	reason = "Following a reachable route to a safe position near the predicted balloon path."
 	return intent
 
 
@@ -141,7 +184,7 @@ func reset() -> void:
 	last_route_change_reason = ""
 	_route_initialized = false
 	if is_instance_valid(player):
-		player.cpu_balloon_contact_suppressed = false
+		set_balloon_contact_suppressed(player, false)
 	if route_brain != null:
 		route_brain.reset()
 	if fallback_brain != null:
@@ -170,7 +213,7 @@ func _use_fallback(delta: float, fallback_reason: String) -> CPUIntent:
 	last_route_change_reason = "LocalBrain fallback: %s" % fallback_reason
 	decision_state = DecisionState.POSITION
 	if fallback_brain == null:
-		player.cpu_balloon_contact_suppressed = true
+		set_balloon_contact_suppressed(player, true)
 		return CPU_INTENT_SCRIPT.new()
 	var intent: CPUIntent = fallback_brain.decide(delta)
 	state = fallback_brain.state
@@ -243,7 +286,8 @@ func _avoid_balloon(intent: CPUIntent) -> void:
 
 func _update_contact_gate() -> void:
 	var prediction: Dictionary = player.balloon.predict_normal_contact_result(player)
-	player.cpu_balloon_contact_suppressed = (
+	set_balloon_contact_suppressed(
+		player,
 		float(prediction["resulting_velocity"].y) > 0.0
 	)
 

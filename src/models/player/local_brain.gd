@@ -4,6 +4,7 @@ extends CPUBrain
 const HORIZONTAL_DEADZONE := 10.0
 const JUMP_ALIGNMENT_DISTANCE := 26.0
 const InterceptionPredictor = preload("res://src/models/player/cpu_interception_predictor.gd")
+const TARGET_SELECTOR = preload("res://src/models/player/cpu_node_target_selector.gd")
 const DEFAULT_PREDICTION_HORIZON := InterceptionPredictor.DEFAULT_PREDICTION_HORIZON
 const CONTACT_TARGET_OFFSET := 12.0
 
@@ -29,7 +30,15 @@ func _init(owner: PlayerController) -> void:
 func decide(delta: float = 1.0 / 60.0) -> CPUIntent:
 	_clear_intents()
 	var next_state := State.INACTIVE
-	if player.bot_enabled and player.match_manager.match_state == MatchManager.MatchState.ACTIVE:
+	var active_cpu_match := (
+		player.bot_enabled
+		and player.match_manager.match_state == MatchManager.MatchState.ACTIVE
+	)
+	var is_rival_turn := (
+		active_cpu_match and player.match_manager.expected_balloon_player != player
+	)
+	set_balloon_contact_suppressed(player, is_rival_turn)
+	if active_cpu_match:
 		if player.match_manager.expected_balloon_player == player:
 			next_state = State.CPU_TURNO_PROPIO
 		else:
@@ -52,6 +61,7 @@ func decide(delta: float = 1.0 / 60.0) -> CPUIntent:
 
 func reset() -> void:
 	state = State.INACTIVE
+	set_balloon_contact_suppressed(player, false)
 	_reaction_remaining = 0.0
 	_has_balloon_direction = false
 	prediction_error_offset = Vector2.ZERO
@@ -161,12 +171,25 @@ func _decide_own_turn() -> void:
 
 
 func _decide_rival_turn() -> void:
+	var trajectory: PackedVector2Array = InterceptionPredictor.trace(
+		player.balloon, _get_balloon_bounds(), prediction_horizon
+	)
+	var safe_distance := (
+		player.balloon.player_contact_radius + _player_collision_radius() + 8.0
+	)
+	var staging := TARGET_SELECTOR.select_local_staging_target(
+		player.global_position, _get_player_bounds(), trajectory, safe_distance
+	)
+	if staging["found"]:
+		var target_position: Vector2 = staging["target_position"]
+		var horizontal_distance := target_position.x - player.global_position.x
+		if absf(horizontal_distance) > HORIZONTAL_DEADZONE:
+			intent.horizontal = signf(horizontal_distance)
+		return
+
 	var threat := _find_balloon_threat()
 	if threat["found"]:
 		_evade_balloon(threat["position"])
-		return
-	if obstruction_selected:
-		_try_obstruct_opponent()
 
 
 func _find_balloon_threat() -> Dictionary:
@@ -288,6 +311,22 @@ func _get_balloon_bounds() -> Rect2:
 	return Rect2(
 		Vector2(left_bound, ceiling_bound),
 		Vector2(right_bound - left_bound, ground_bound - ceiling_bound)
+	)
+
+
+func _get_player_bounds() -> Rect2:
+	var arena: Node = player.get_parent()
+	var viewport_size: Vector2 = arena.get_viewport_rect().size
+	var world_bounds := Rect2(Vector2.ZERO, viewport_size)
+	var level_manager := arena.get_node_or_null("LevelManager")
+	if level_manager != null and level_manager.has_method("get_selected_arena"):
+		var selected_arena: Resource = level_manager.call("get_selected_arena")
+		if selected_arena != null:
+			world_bounds = selected_arena.get("playable_bounds")
+	var radius := _player_collision_radius()
+	return Rect2(
+		world_bounds.position + Vector2(radius, radius),
+		world_bounds.size - Vector2(radius, radius) * 2.0
 	)
 
 

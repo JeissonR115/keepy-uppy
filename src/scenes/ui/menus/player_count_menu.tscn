@@ -85,6 +85,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 9
 text = " AUDIO SETTINGS"
 
+[node name="GameRulesButton" type="Button" parent="Panel/MenuScroll/Margins/Content"]
+custom_minimum_size = Vector2(152, 20)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = " GAME RULES"
+
 [node name="LevelPanel" type="PanelContainer" parent="." unique_id=1781627362]
 visible = false
 anchors_preset = 8
@@ -183,6 +189,61 @@ text = "BACK"
 layout_mode = 2
 theme_override_font_sizes/font_size = 6
 text = "W/S SELECT   F PLAY   G BACK"
+horizontal_alignment = 1
+
+[node name="RulesPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -138.0
+offset_top = -84.0
+offset_right = 138.0
+offset_bottom = 84.0
+
+[node name="Content" type="VBoxContainer" parent="RulesPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Title" type="Label" parent="RulesPanel/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "GAME RULES"
+horizontal_alignment = 1
+
+[node name="RulesScroll" type="ScrollContainer" parent="RulesPanel/Content"]
+custom_minimum_size = Vector2(252, 112)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Margins" type="MarginContainer" parent="RulesPanel/Content/RulesScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_right = 5
+
+[node name="RulesText" type="Label" parent="RulesPanel/Content/RulesScroll/Margins"]
+custom_minimum_size = Vector2(242, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+text = "TAKE TURNS\nOnly touch the balloon on your turn. An out-of-turn touch gives the point to the opponent.\n\nKEEP IT IN PLAY\nWhen the balloon reaches the floor after a valid touch, the last player to touch it wins the point. If nobody touched it validly, the opponent of the opening server gets the point.\n\nDOWNWARD HITS\nIf a downward hit is followed by the balloon reaching the floor within 1.5 seconds, the first fault is replayed without a point.\nIf the same player repeats the downward fault consecutively, that player loses one point (score cannot go below zero) and the opponent serves next.\nIf the balloon stays off the floor for 1.5 seconds, the warning expires and play continues."
+autowrap_mode = 2
+
+[node name="BackButton" type="Button" parent="RulesPanel/Content"]
+custom_minimum_size = Vector2(180, 16)
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+text = "BACK"
+
+[node name="Hint" type="Label" parent="RulesPanel/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 6
+text = "W/S SCROLL   F/G BACK"
 horizontal_alignment = 1
 
 [node name="KeyboardNavigator" type="Node" parent="." unique_id=1185143100]

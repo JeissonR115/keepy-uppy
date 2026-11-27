@@ -188,8 +188,6 @@ func resolve_pending_contacts() -> void:
 	if not contact_result.is_empty():
 		var resulting_velocity: Vector2 = contact_result["resulting_velocity"]
 		round_has_valid_contact = true
-		consecutive_downward_fault_player = null
-		consecutive_downward_fault_count = 0
 		if resulting_velocity.y > 0.0:
 			downward_warning_player = selected_player
 			var controller := selected_player as PlayerController

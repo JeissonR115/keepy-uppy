@@ -22,14 +22,20 @@ func _on_coin_toss_completed(_result: String, _server: CharacterBody2D) -> void:
 
 
 func _award_point_to(winner: CharacterBody2D) -> void:
+	for _frame in range(120):
+		if manager.match_state == manager.MatchState.ACTIVE:
+			break
+		await process_frame
+	if manager.match_state != manager.MatchState.ACTIVE:
+		return
 	manager.last_valid_toucher = winner
 	manager.round_has_valid_contact = true
 	balloon.ground_contact_reported = false
 	balloon.ground_touched.emit()
-	for _frame in range(10):
-		await process_frame
-		if manager.match_state != manager.MatchState.ROUND_OVER:
+	for _frame in range(120):
+		if manager.match_state in [manager.MatchState.ACTIVE, manager.MatchState.COMPLETE]:
 			return
+		await process_frame
 
 
 func _run_test() -> void:
@@ -67,7 +73,13 @@ func _run_test() -> void:
 			await _award_point_to(other_player)
 		if not _expect(
 			manager.player_1_score == 4 and manager.player_2_score == 4,
-			"A set did not reach the expected 4-4 deciding point."
+			"A set did not reach 4-4 (score %d-%d, state %s, round %d)."
+			% [
+				manager.player_1_score,
+				manager.player_2_score,
+				MatchManager.MatchState.keys()[manager.match_state],
+				manager.round_number,
+			]
 		):
 			return
 		await _award_point_to(set_winner)

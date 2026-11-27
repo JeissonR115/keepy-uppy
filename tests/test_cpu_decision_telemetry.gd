@@ -40,7 +40,7 @@ func _run_test() -> void:
 	var graph := NAV_GRAPH.new()
 	graph.load_graph(
 		{
-			"schema_version": 1,
+			"schema_version": 2,
 			"level": "telemetry-test",
 			"nodes": [
 				{"id": 1, "position": {"x": 160.0, "y": 144.0}},

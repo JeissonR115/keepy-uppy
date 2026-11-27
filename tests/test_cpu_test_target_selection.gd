@@ -19,7 +19,7 @@ func _expect(condition: bool, message: String) -> bool:
 func _run_test() -> void:
 	var graph := NAV_GRAPH.new()
 	var data := {
-		"schema_version": 1,
+		"schema_version": 2,
 		"level": "target-test",
 		"nodes": [
 			{"id": 1, "position": {"x": 0.0, "y": 0.0}},

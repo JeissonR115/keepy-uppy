@@ -1,16 +1,23 @@
-# Navigation graph provenance
+# Bundled navigation graphs
 
-These schema version 1 navigation graphs are runtime copies from the sibling
-repository `../keepy-uppy-ai/graphs/` at source revision `db04bd5`, copied on
-2026-11-20. The sibling repository was read only.
+These schema version 3 graphs are generated from each arena's collision
+geometry and the current `PlayerController` physics. `support` nodes come from
+raycast-detected floors and platforms; `wall_contact` nodes come from vertical
+collision faces and record `wall_side` as `left` or `right`. Both node kinds
+pass player-shape clearance checks. Directed edges are included only after an
+isolated physics probe reaches the target with the recorded action and measured
+travel cost. The loader remains compatible with version 2 support-only graphs
+while bundled data is regenerated.
 
-| Runtime file | Graph level | Arena catalog id |
-|---|---|---|
-| `classic.json` | `classic` | `classic` |
-| `hazard-arena.json` | `hazard-arena` | `hazard-arena` |
-| `primary-flat.json` | `primary-flat` | `primary-flat` |
-| `sky-towers.json` | `sky-towers` | `sky-towers` |
+Regenerate all four files after changing arena geometry or movement:
 
-Regenerate source graphs in the AI repository when its tooling or arena
-geometry changes, then review and copy the resulting JSON here. Do not edit
-the source repository as part of the game build.
+```sh
+godot --headless --path . --script res://tests/test_cpu_nav_graph_validation.gd -- --write
+godot --headless --path . --script res://tests/test_cpu_nav_graph_validation.gd
+```
+
+The first command regenerates the data; the second quickly checks schema,
+deterministic ordering, edge types, and reachability diagnostics. Isolated or
+unreachable nodes are reported rather than silently removed. `primary-flat`
+has no one-way platforms; the other arenas include tested
+`DROP_THROUGH` transitions where their geometry permits them.

@@ -118,14 +118,14 @@ func _run_test() -> void:
 		"Navigation test player did not land on the one-way platform."
 	):
 		return
-	var drop_intent := _decide_edge(player, "DROP", Vector2(0.0, 40.0))
+	var drop_intent := _decide_edge(player, "DROP_THROUGH", Vector2(0.0, 40.0))
 	if not _expect(
 		drop_intent != null and drop_intent.down and drop_intent.jump,
 		"DROP edge did not request down+jump on a one-way platform."
 	):
 		return
 	player.bot_enabled = true
-	player.cpu_controller.set_brain(_edge_brain(player, "DROP", Vector2(0.0, 40.0)))
+	player.cpu_controller.set_brain(_edge_brain(player, "DROP_THROUGH", Vector2(0.0, 40.0)))
 	await physics_frame
 	if not _expect(
 		player.platform_drop_timer > 0.0
@@ -147,6 +147,20 @@ func _run_test() -> void:
 	player.reset_for_round(Vector2(14.0, 80.0))
 	for _frame in range(2):
 		await physics_frame
+	var wall_arrival_brain := _wall_arrival_brain(player, "right")
+	wall_arrival_brain.decide(1.0 / 60.0)
+	if not _expect(
+		wall_arrival_brain.route_complete,
+		"NavGraphBrain did not accept arrival at the matching wall-contact node."
+	):
+		return
+	var wrong_side_brain := _wall_arrival_brain(player, "left")
+	wrong_side_brain.decide(1.0 / 60.0)
+	if not _expect(
+		not wrong_side_brain.route_complete,
+		"NavGraphBrain accepted wall contact from the wrong side."
+	):
+		return
 	var wall_jump_intent := _decide_edge(player, "WALL_JUMP", Vector2(0.0, -40.0))
 	if not _expect(
 		wall_jump_intent != null
@@ -181,18 +195,27 @@ func _edge_brain(
 ) -> CPUBrain:
 	var graph = NAV_GRAPH.new()
 	var start_position := player.global_position
+	var start_node := {
+		"id": 1,
+		"position": {"x": start_position.x, "y": start_position.y},
+		"kind": "support",
+	}
+	if action == "WALL_JUMP":
+		start_node["kind"] = "wall_contact"
+		start_node["wall_side"] = "right"
 	if not graph.load_graph(
 		{
-			"schema_version": 1,
+			"schema_version": 3,
 			"level": "classic",
 			"nodes": [
-				{"id": 1, "position": {"x": start_position.x, "y": start_position.y}},
+				start_node,
 				{
 					"id": 2,
 					"position": {
 						"x": start_position.x + destination_offset.x,
 						"y": start_position.y + destination_offset.y,
 					},
+					"kind": "support",
 				},
 			],
 			"edges": [{"from": 1, "to": 2, "action": action, "cost": 1.0}],
@@ -204,6 +227,35 @@ func _edge_brain(
 	var brain = NAV_GRAPH_BRAIN.new()
 	if not brain.configure(player, graph, 1, 2):
 		push_error("Navigation test route failed to configure: %s" % brain.last_error)
+		quit(1)
+		return null
+	return brain
+
+
+func _wall_arrival_brain(player: PlayerController, wall_side: String) -> NavGraphBrain:
+	var graph := NAV_GRAPH.new()
+	if not graph.load_graph(
+		{
+			"schema_version": 3,
+			"level": "classic",
+			"nodes": [
+				{"id": 1, "position": {"x": 20.0, "y": 80.0}, "kind": "support"},
+				{
+					"id": 2,
+					"position": {"x": 14.0, "y": 80.0},
+					"kind": "wall_contact",
+					"wall_side": wall_side,
+				},
+			],
+			"edges": [{"from": 1, "to": 2, "action": "WALK", "cost": 1.0}],
+		}
+	):
+		push_error("Wall arrival graph failed to load.")
+		quit(1)
+		return null
+	var brain := NAV_GRAPH_BRAIN.new()
+	if not brain.configure(player, graph, 1, 2):
+		push_error("Wall arrival route failed to configure: %s" % brain.last_error)
 		quit(1)
 		return null
 	return brain

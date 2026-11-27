@@ -2,7 +2,9 @@ class_name NavGraphOverlay
 extends Node2D
 
 const EDGE_COLOR := Color(0.35, 0.8, 1.0, 0.75)
+const WALL_JUMP_EDGE_COLOR := Color(0.75, 0.45, 1.0, 0.95)
 const NODE_COLOR := Color(0.9, 0.95, 1.0, 1.0)
+const WALL_NODE_COLOR := Color(0.45, 1.0, 0.85, 1.0)
 const ROUTE_COLOR := Color(1.0, 0.72, 0.24, 1.0)
 const PREVIOUS_ROUTE_COLOR := Color(1.0, 0.72, 0.24, 0.24)
 const TARGET_COLOR := Color(1.0, 0.3, 0.4, 0.95)
@@ -92,17 +94,29 @@ func _draw() -> void:
 					draw_line(
 						from_position,
 						graph.get_point_position(connected_id),
-						EDGE_COLOR,
+						_edge_color(point_id, connected_id),
 						1.0,
 						true
 					)
 			for point_id: int in point_ids:
 				var is_route_node := route.has(point_id)
+				var position := graph.get_point_position(point_id)
 				draw_circle(
-					graph.get_point_position(point_id),
+					position,
 					4.0 if is_route_node else 3.0,
-					ROUTE_COLOR if is_route_node else NODE_COLOR
+					_node_marker_color(point_id, is_route_node)
 				)
+				if graph.get_node_kind(point_id) == "wall_contact":
+					var direction := (
+						Vector2.LEFT if graph.get_wall_side(point_id) == "left" else Vector2.RIGHT
+					)
+					draw_line(
+						position,
+						position + direction * 7.0,
+						WALL_NODE_COLOR,
+						1.5,
+						true
+					)
 		if show_previous_route:
 			_draw_route(previous_route, PREVIOUS_ROUTE_COLOR, 2.0)
 		if show_active_route:
@@ -138,10 +152,30 @@ func _draw_route(route_nodes: PackedInt64Array, color: Color, width: float) -> v
 	for index in range(route_nodes.size() - 1):
 		if not graph.has_point(int(route_nodes[index])) or not graph.has_point(int(route_nodes[index + 1])):
 			continue
+		var from_id := int(route_nodes[index])
+		var to_id := int(route_nodes[index + 1])
 		draw_line(
-			graph.get_point_position(route_nodes[index]),
-			graph.get_point_position(route_nodes[index + 1]),
-			color,
+			graph.get_point_position(from_id),
+			graph.get_point_position(to_id),
+			_route_color(from_id, to_id, color),
 			width,
 			true
 		)
+
+
+func _node_marker_color(point_id: int, is_route_node: bool) -> Color:
+	if is_route_node:
+		return ROUTE_COLOR
+	return WALL_NODE_COLOR if graph.get_node_kind(point_id) == "wall_contact" else NODE_COLOR
+
+
+func _edge_color(from_id: int, to_id: int) -> Color:
+	return WALL_JUMP_EDGE_COLOR if graph.get_edge_action(from_id, to_id) == "WALL_JUMP" else EDGE_COLOR
+
+
+func _route_color(from_id: int, to_id: int, default_color: Color) -> Color:
+	return (
+		WALL_JUMP_EDGE_COLOR
+		if graph.get_edge_action(from_id, to_id) == "WALL_JUMP"
+		else default_color
+	)

@@ -54,6 +54,9 @@ static func predict(
 		var step_result := _simulate_step(
 			balloon, current_position, current_velocity, arena_bounds, ground_bound, gravity, delta
 		)
+		if not step_result["valid"]:
+			push_error("Balloon prediction could not resolve an arena collision.")
+			return {"found": false, "position": safe_target, "time": elapsed}
 		current_position = step_result["position"]
 		current_velocity = step_result["velocity"]
 		elapsed += delta
@@ -115,6 +118,9 @@ static func trace(
 		var result := _simulate_step(
 			balloon, position, velocity, arena_bounds, ground_bound, gravity, delta
 		)
+		if not result["valid"]:
+			push_error("Balloon trajectory could not resolve an arena collision.")
+			return PackedVector2Array()
 		position = result["position"]
 		velocity = result["velocity"]
 		elapsed += delta
@@ -139,7 +145,11 @@ static func _simulate_step(
 	velocity.y = clampf(velocity.y, -balloon.max_hit_speed, balloon.max_fall_speed)
 	velocity.y += gravity * balloon.gravity_scale * delta
 	velocity.y = clampf(velocity.y, -balloon.max_hit_speed, balloon.max_fall_speed)
-	position += velocity * delta
+	var sweep := _sweep_world_geometry(balloon, position, velocity, delta)
+	if not sweep["valid"]:
+		return {"position": position, "velocity": velocity, "grounded": false, "valid": false}
+	position = sweep["position"]
+	velocity = sweep["velocity"]
 	if position.x < arena_bounds.position.x:
 		position.x = arena_bounds.position.x
 		velocity.x = absf(velocity.x) * balloon.rebound_strength
@@ -150,7 +160,76 @@ static func _simulate_step(
 		position.y = arena_bounds.position.y
 		velocity.y = absf(velocity.y) * balloon.rebound_strength
 	var grounded := position.y >= ground_bound
-	return {"position": position, "velocity": velocity, "grounded": grounded}
+	return {
+		"position": position,
+		"velocity": velocity,
+		"grounded": grounded,
+		"valid": true,
+	}
+
+
+static func _sweep_world_geometry(
+	balloon: BalloonController,
+	position: Vector2,
+	velocity: Vector2,
+	delta: float
+) -> Dictionary:
+	var space := balloon.get_world_2d().direct_space_state
+	var collision_shape := balloon.balloon_collision_shape.shape
+	if space == null or collision_shape == null:
+		return {"position": position + velocity * delta, "velocity": velocity, "valid": true}
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = collision_shape
+	query.collision_mask = balloon.collision_mask
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	query.margin = 0.01
+	query.exclude = _get_excluded_bodies(balloon)
+	var remaining_time := delta
+	for _collision_index in range(3):
+		var motion := velocity * remaining_time
+		if motion.is_zero_approx():
+			break
+		query.transform = Transform2D(0.0, position)
+		query.motion = motion
+		var fractions := space.cast_motion(query)
+		if fractions.size() < 2:
+			return {"position": position, "velocity": velocity, "valid": false}
+		if fractions[0] >= 1.0:
+			position += motion
+			remaining_time = 0.0
+			break
+		var collision := space.get_rest_info(query)
+		if collision.is_empty():
+			return {"position": position, "velocity": velocity, "valid": false}
+		var normal: Vector2 = collision.get("normal", Vector2.ZERO)
+		if normal.is_zero_approx():
+			return {"position": position, "velocity": velocity, "valid": false}
+		var safe_fraction := clampf(fractions[0], 0.0, 1.0)
+		position += motion * safe_fraction
+		position += normal * 0.01
+		var collider: Object = collision.get("collider")
+		if collider is Node and (collider as Node).is_in_group("trampoline"):
+			velocity.y = -maxf(absf(velocity.y), balloon.trampoline_rebound_speed)
+		else:
+			var incoming_speed := velocity.dot(normal)
+			if incoming_speed < 0.0:
+				velocity -= (1.0 + balloon.rebound_strength) * incoming_speed * normal
+		remaining_time *= 1.0 - safe_fraction
+		if remaining_time <= 0.000001:
+			break
+	return {"position": position, "velocity": velocity, "valid": true}
+
+
+static func _get_excluded_bodies(balloon: BalloonController) -> Array[RID]:
+	var excluded: Array[RID] = [balloon.get_rid()]
+	var arena := balloon.get_parent()
+	if arena == null:
+		return excluded
+	for player_node: Node in arena.get_tree().get_nodes_in_group("players"):
+		if player_node is CollisionObject2D:
+			excluded.append((player_node as CollisionObject2D).get_rid())
+	return excluded
 
 
 static func _scoring_ground_bound(balloon: BalloonController, arena_bounds: Rect2) -> float:

@@ -1,5 +1,9 @@
 # CPU AI bridge protocol
 
+> Developer tooling only: this bridge is available from the explicitly
+> launched headless simulation scene. The normal game and its menus do not
+> start a Python process, connect to a Python policy, or start this server.
+
 The Godot bridge is a TCP server bound to `127.0.0.1`. It accepts one client
 at a time and exchanges UTF-8 JSON objects, one per line. Each line is limited
 to 1 MiB. The protocol version is `1`.
@@ -47,7 +51,7 @@ Commands use this envelope:
 | `step` | `{"n": positive_integer}` | Advance up to `n` fixed physics steps. |
 | `set_speed` | `{"speed": positive_finite_number}` | Set simulation speed without changing the physics step. |
 | `get_level_geometry` | `{}` or `{"level": string}` | Request geometry for the active or named level. |
-| `probe_movement` | Movement, start position, and action-specific direction data | Probe a jump or dash with the real player physics in an isolated world. |
+| `probe_movement` | Movement, start and optional target positions, and action-specific direction data | Probe a directed movement with real player physics in an isolated world. |
 | `load_nav_graph` | `{"graph": object}` | Validate and cache a navigation graph for its level. |
 | `set_nav_route` | `{"level": string, "start_node": integer, "destination_node": integer}` | Make player 2's CPU follow a route in the active level's loaded graph. |
 | `close` | `{}` | End this bridge session. |
@@ -203,7 +207,8 @@ Common codes include `malformed_json`, `invalid_session`, `invalid_sequence`,
 
 ## Headless simulation launcher
 
-Start the simulation scene directly; it has no menus and listens on loopback:
+Start the simulation scene directly to opt into the headless developer bridge;
+it has no menus and listens on loopback:
 
 ```sh
 godot --headless --path . res://src/scenes/simulation/cpu_simulation.tscn -- \
@@ -344,13 +349,14 @@ are in `collisions`. Movement constant names and numeric values are read from
 
 ## Physical movement probes
 
-`probe_movement` runs a duplicate of the selected arena and the actual
-`PlayerController` in a separate `World2D`, so it does not advance or modify
-the active match, its balloon, or its score. A jump waits until the player is
-grounded before triggering; its horizontal intent must be finite and in
-`[-1, 1]`. A dash requires a non-zero finite direction vector, which Godot
-normalizes. Both commands require a world-space `start_position`; `level` is
-optional and defaults to the active level.
+`probe_movement` runs the selected arena and actual `PlayerController` in a
+separate `World2D`, so it does not advance or modify the active match, balloon,
+or score. Supported movements are `walk`, `jump`, `dash`, `fall`,
+`drop_through`, and `wall_jump`. A jump waits until the player is grounded;
+`drop_through` requests down+jump while grounded on a one-way platform. A
+request requires a world-space `start_position`; `target_position` is optional
+and, when supplied, must be reached on a support surface. `level` is optional
+and defaults to the active level.
 
 Jump request:
 
@@ -374,18 +380,21 @@ Dash request:
 }
 ```
 
-The result reports `action_started`, `landed`, `landing_position` (null if
-the probe did not land within 1200 physics frames), `final_position`,
-`physics_frames_elapsed`, the fixed `physics_delta`, and a `reason` when the
-probe did not land. For example, a successful jump in `classic` returns:
+The result reports `action_started`, `landed`, `target_reached`,
+`landing_position` (null if no target landing was confirmed within 180 physics
+frames), `final_position`, `physics_frames_elapsed`, the fixed
+`physics_delta`, and a `reason` when the target is not reached. For example, a
+successful jump in `classic` returns:
 
 ```json
 {
   "level":"classic",
   "movement":"jump",
   "start_position":{"x":160,"y":152},
+  "target_position":{"x":160,"y":152},
   "action_started":true,
   "landed":true,
+  "target_reached":true,
   "landing_position":{"x":160,"y":151.9953},
   "final_position":{"x":160,"y":151.9953},
   "physics_frames_elapsed":57,
@@ -396,16 +405,17 @@ probe did not land. For example, a successful jump in `classic` returns:
 
 ## Navigation graph
 
-`load_nav_graph` accepts a graph object with `schema_version: 1`:
+`load_nav_graph` accepts a graph object with `schema_version: 2`:
 
 - `level` is an arena id from the level catalog.
 - `nodes` is a non-empty array. Each node has a unique integer `id` and a
   finite world-space `position` with numeric `x` and `y`.
 - `edges` is an array of directed transitions. Each edge has integer `from`
   and `to` node ids, a supported `action`, and a finite positive `cost`.
-  `bidirectional` is optional and defaults to `false`; when true, the reverse
-  transition is added with the same action and cost.
-- Supported actions are `WALK`, `JUMP`, `DASH`, `DROP`, and `WALL_JUMP`.
+  `bidirectional` is optional and defaults to `false`; generated bundles
+  record each directed transition independently and do not use this shorthand.
+- Supported actions are `WALK`, `JUMP`, `FALL`, `DROP_THROUGH`, `DASH`, and
+  `WALL_JUMP`.
 - Node ids must be unique, edge references must exist, self-edges and
   duplicate directed edges are rejected, and an invalid graph does not replace
   a previously loaded graph.
@@ -415,13 +425,13 @@ response; graph dimensions are not shared across arenas. `AStar2D` chooses the
 lowest-cost route, independent of edge length. The action and cost belong to
 each directed edge.
 
-This valid `classic` example includes all action types. Its low-cost path from
+This `classic` example illustrates the typed directed format. Its low-cost path from
 node `1` to node `6` is `1 -> 2 -> 3 -> 4 -> 5 -> 6`, rather than the direct,
 higher-cost WALK edge:
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "level": "classic",
   "nodes": [
     {"id": 1, "position": {"x": 248.0, "y": 144.0}},
@@ -435,7 +445,7 @@ higher-cost WALK edge:
     {"from": 1, "to": 2, "action": "WALK", "cost": 1.0, "bidirectional": true},
     {"from": 2, "to": 3, "action": "JUMP", "cost": 1.2},
     {"from": 3, "to": 4, "action": "DASH", "cost": 0.9},
-    {"from": 4, "to": 5, "action": "DROP", "cost": 1.1},
+    {"from": 4, "to": 5, "action": "DROP_THROUGH", "cost": 1.1},
     {"from": 5, "to": 6, "action": "WALL_JUMP", "cost": 1.8},
     {"from": 1, "to": 6, "action": "WALK", "cost": 20.0}
   ]
@@ -470,10 +480,13 @@ the overlay if none is loaded); a reset selects the default CPU brain, so send
 
 The example's schema and weighted path are exercised by the headless
 simulation-control test, which also checks route movement, overlay display and
-switching between `classic` and `sky-towers`. The graph schema validates data
-shape and connectivity, not whether a transition is physically feasible;
-validate proposed transitions with `probe_movement` and the target arena's
-exported geometry.
+switching between `classic` and `sky-towers`. Bundled graphs are generated
+from collision geometry and only retain transitions verified by isolated
+physics probes. Regenerate all four files with
+`godot --headless --path . --script res://tests/test_cpu_nav_graph_validation.gd -- --write`.
+Run the same script without `--write` to check the bundles and report isolated
+or unreachable node ids. `NavGraph.load_graph` performs runtime schema/type
+checks and preserves the previous graph on error.
 
 ## Python client
 
