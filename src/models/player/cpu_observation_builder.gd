@@ -36,7 +36,44 @@ static func build_for(player: PlayerController) -> Dictionary:
 			},
 		},
 		"level": level_id,
+		"cpu_decision": _cpu_decision(player),
 	}
+
+
+static func _cpu_decision(player: PlayerController) -> Dictionary:
+	var controller := player.get_node_or_null("CPUController") as CPUController
+	if controller == null or controller.active_brain == null:
+		return {}
+	var state_name := "INACTIVE"
+	match controller.state:
+		CPUController.State.CPU_TURNO_PROPIO:
+			state_name = "OWN_TURN"
+		CPUController.State.CPU_TURNO_RIVAL:
+			state_name = "OPPONENT_TURN"
+	var intent := controller.intents
+	var decision := {
+		"player": player.input_prefix,
+		"state": state_name,
+		"intent": {
+			"horizontal": intent.horizontal,
+			"jump": intent.jump,
+			"dash": intent.dash,
+			"dash_direction": _vector_to_json(intent.dash_direction),
+			"up": intent.up,
+			"down": intent.down,
+			"grab": intent.grab,
+		},
+	}
+	var snapshot: Variant = controller.active_brain.get_decision_snapshot()
+	if snapshot != null:
+		var route: Array[int] = []
+		for node_id: int in snapshot.route:
+			route.append(node_id)
+		decision["state"] = snapshot.state
+		decision["reason"] = snapshot.reason
+		decision["target_position"] = _vector_to_json(snapshot.target_position)
+		decision["route"] = route
+	return decision
 
 
 static func _player_snapshot(player: PlayerController) -> Dictionary:

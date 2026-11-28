@@ -160,6 +160,12 @@ contact. `current_turn` is the expected player id, or an empty string when no
 turn is assigned. Positions and velocities are world-space pixels and pixels
 per second.
 
+Observations also include `cpu_decision`, describing the acting brain's current
+state and input intent (`horizontal`, `jump`, `dash`, `dash_direction`, `up`,
+`down`, and `grab`). Brains that provide a decision snapshot also include its
+`reason`, `target_position`, and navigation `route`; these fields are omitted
+when the active brain does not produce that telemetry.
+
 ## Action
 
 Reply to an observation with its sequence number:
@@ -220,16 +226,21 @@ godot --headless --path . res://src/scenes/simulation/cpu_simulation.tscn -- \
   --port=8765 --level=classic --speed=1 --seed=42 --mode=cpu-vs-cpu
 ```
 
+The `cpu-vs-local` mode runs the standard GDScript local brain for player 2
+without requiring a remote bridge client. It is used by the browser dashboard;
+`cpu-vs-cpu` retains the remote-client behavior and local fallback.
+
 The runner accepts `--port`, `--level`, `--speed`, `--seed`, and `--mode`, in
 either `--name=value` or `--name value` form. Defaults are port `8765`, level
 `classic`, speed `1`, seed `1`, and mode `cpu-vs-cpu`. The port must be in
 `1..65535`; level must be an available arena id; seed is an integer; and speed
 must be positive and finite. Current level ids are `primary-flat`,
 `hazard-arena`, `classic`, and `sky-towers`. Modes are `cpu-vs-cpu` and
-`cpu-vs-scripted`.
+`cpu-vs-scripted` and `cpu-vs-local`.
 In CPU-vs-CPU mode, player 2 uses the remote brain when connected and falls
 back to its local brain otherwise. CPU-vs-scripted assigns the scripted brain
-to player 2. Player 1 uses the local brain in both modes.
+to player 2; cpu-vs-local explicitly assigns the standard local brain to
+player 2. Player 1 uses the local brain in all modes.
 
 Speed scales the physics tick rate while preserving the per-tick physics
 delta. The effective speed is rounded to a whole tick and the rate is capped

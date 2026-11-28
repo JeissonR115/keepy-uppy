@@ -7,7 +7,7 @@ const DEFAULT_OPTIONS := {
 	"seed": 1,
 	"mode": "cpu-vs-cpu",
 }
-const VALID_MODES := ["cpu-vs-cpu", "cpu-vs-scripted"]
+const VALID_MODES := ["cpu-vs-cpu", "cpu-vs-scripted", "cpu-vs-local"]
 const MAX_PHYSICS_TICKS_PER_SECOND := 1200
 const CPU_LEVEL_GEOMETRY_EXPORTER := preload("res://src/managers/cpu_level_geometry_exporter.gd")
 const CPU_MOVEMENT_PROBE := preload("res://src/managers/cpu_movement_probe.gd")
@@ -646,6 +646,8 @@ func _set_default_player_2_brain() -> void:
 	var cpu_controller := _remote_player.get_node("CPUController") as CPUController
 	if _simulation_mode == "cpu-vs-scripted":
 		cpu_controller.set_brain(ScriptedPlayerBrain.new(_remote_player))
+	elif _simulation_mode == "cpu-vs-local":
+		cpu_controller.use_local_brain()
 	else:
 		cpu_controller.use_remote_brain(_bridge_server)
 

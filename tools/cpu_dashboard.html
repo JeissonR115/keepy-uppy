@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keepy Uppy · CPU Dashboard</title>
+  <style>
+    :root { color-scheme: dark; font: 15px system-ui, sans-serif; background: #10151c; color: #e8edf3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 24px; }
+    main { max-width: 1180px; margin: auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 1.25rem; letter-spacing: .04em; }
+    .subtle, small { color: #93a2b4; }
+    .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 16px; }
+    .card { background: #19212b; border: 1px solid #2b3745; border-radius: 12px; padding: 16px; }
+    canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: #111923; border-radius: 8px; }
+    .controls { display: flex; gap: 8px; margin-top: 12px; }
+    button { border: 1px solid #47576a; border-radius: 7px; background: #263445; color: inherit; padding: 8px 13px; cursor: pointer; }
+    button:hover { background: #33475e; }
+    .status { margin-left: auto; align-self: center; color: #a9bacb; }
+    h2 { margin: 0 0 12px; font-size: 1rem; }
+    .decision { padding: 12px; border-radius: 8px; background: #111923; margin-bottom: 12px; }
+    .state { font-weight: 700; color: #72d6bd; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0; }
+    .tag { background: #2b3948; padding: 4px 7px; border-radius: 5px; font: 12px ui-monospace, monospace; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { background: #111923; border-radius: 7px; padding: 10px; }
+    .stat b { display: block; margin-top: 4px; font-size: 1.1rem; }
+    .feed { margin: 14px 0 0; padding: 0; list-style: none; font-size: 13px; }
+    .feed li { padding: 7px 0; border-top: 1px solid #2b3745; }
+    .error { color: #ff8c8c; margin-top: 10px; white-space: pre-wrap; }
+    @media (max-width: 760px) { body { padding: 12px; } .layout { grid-template-columns: 1fr; } header { align-items: flex-start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>KEEPY UPPY <span class="subtle">/ CPU DASHBOARD</span></h1>
+        <small>Simulación local · acciones de la IA y movimiento en el mapa</small>
+      </div>
+      <span id="level" class="tag">Conectando…</span>
+    </header>
+    <div class="layout">
+      <section class="card">
+        <canvas id="map" width="960" height="540" aria-label="Mapa y posiciones de los jugadores"></canvas>
+        <div class="controls">
+          <button id="pause">Pausar</button>
+          <button id="reset">Reiniciar</button>
+          <span id="tick" class="status">Esperando simulación…</span>
+        </div>
+        <div id="error" class="error"></div>
+      </section>
+      <aside class="card">
+        <h2>Decisión de la IA</h2>
+        <div class="decision">
+          <div id="state" class="state">—</div>
+          <div id="actions" class="actions"></div>
+          <small id="reason">La acción actual se refleja sobre el movimiento de Player 2.</small>
+        </div>
+        <div class="stats">
+          <div class="stat"><small>Player 1</small><b id="p1">—</b></div>
+          <div class="stat"><small>Player 2 · IA</small><b id="p2">—</b></div>
+          <div class="stat"><small>Globo</small><b id="balloon">—</b></div>
+          <div class="stat"><small>Turno</small><b id="turn">—</b></div>
+          <div class="stat"><small>Puntos P1 / P2</small><b id="score">—</b></div>
+          <div class="stat"><small>Velocidad P2</small><b id="speed">—</b></div>
+        </div>
+        <h2 style="margin-top:18px">Eventos recientes</h2>
+        <ul id="events" class="feed"><li class="subtle">Sin eventos</li></ul>
+      </aside>
+    </div>
+  </main>
+  <script>
+    const canvas = document.getElementById("map");
+    const ctx = canvas.getContext("2d");
+    let geometry = null;
+    let lastP2 = null;
+    let lastTick = null;
+    let trail = [];
+
+    const point = value => [Number(value?.x ?? 0), Number(value?.y ?? 0)];
+    const boundsOf = rect => {
+      const [x, y] = point(rect.position), [w, h] = point(rect.size);
+      return { x, y, w, h };
+    };
+    function renderMap(observation) {
+      if (!geometry) return;
+      const bounds = boundsOf(geometry.bounds);
+      const scale = Math.min(canvas.width / bounds.w, canvas.height / bounds.h) * .9;
+      const offsetX = (canvas.width - bounds.w * scale) / 2;
+      const offsetY = (canvas.height - bounds.h * scale) / 2;
+      const screen = (x, y) => [offsetX + (x - bounds.x) * scale, offsetY + (y - bounds.y) * scale];
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#111923";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#151e28";
+      ctx.fillRect(offsetX, offsetY, bounds.w * scale, bounds.h * scale);
+      ctx.strokeStyle = "#516175";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(offsetX, offsetY, bounds.w * scale, bounds.h * scale);
+
+      for (const item of geometry.collisions ?? []) drawShape(item, screen, scale, "#364454", "#526477");
+      for (const item of geometry.platforms ?? []) drawShape(item, screen, scale, "#57766e", "#86b6a7");
+      if (trail.length > 1) {
+        ctx.beginPath();
+        trail.forEach((p, i) => { const [x, y] = screen(...p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+        ctx.strokeStyle = "rgba(255,157,92,.42)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      for (const [id, color] of [["player_1", "#66b7ff"], ["player_2", "#ff9d5c"]]) {
+        const [x, y] = point(observation.players[id].position);
+        const [sx, sy] = screen(x, y);
+        ctx.beginPath();
+        ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.fillStyle = "#10151c";
+        ctx.font = "bold 12px system-ui";
+        ctx.fillText(id === "player_2" ? "IA" : "P1", sx - 8, sy - 13);
+      }
+      const decision = observation.cpu_decision ?? {};
+      if (decision.player === "player_2") drawIntent(decision, observation.players.player_2.position, screen);
+      const [bx, by] = point(observation.balloon.position);
+      const [sx, sy] = screen(bx, by);
+      ctx.beginPath();
+      ctx.arc(sx, sy, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffe66d";
+      ctx.fill();
+      ctx.strokeStyle = "#fff4b0";
+      ctx.stroke();
+    }
+
+    function drawShape(item, screen, scale, fill, stroke) {
+      const shape = item.shape ?? {};
+      const transform = item.transform ?? {};
+      const origin = point(transform.origin ?? item.cell_position);
+      const axisX = point(transform.x_axis ?? {x: 1, y: 0});
+      const axisY = point(transform.y_axis ?? {x: 0, y: 1});
+      const world = ([x, y]) => [origin[0] + axisX[0] * x + axisY[0] * y, origin[1] + axisX[1] * x + axisY[1] * y];
+      if (shape.type === "circle") {
+        const [x, y] = screen(...origin);
+        ctx.beginPath();
+        ctx.arc(x, y, shape.radius * scale, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        return;
+      }
+      let points = [];
+      if (shape.type === "rectangle") {
+        const [w, h] = point(shape.size);
+        points = [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]];
+      } else if (shape.type === "convex_polygon") {
+        points = (shape.points ?? []).map(point);
+      } else if (shape.type === "concave_polygon") {
+        const segments = (shape.segments ?? []).map(point);
+        for (let i = 0; i + 1 < segments.length; i += 2) {
+          const a = screen(...world(segments[i])), b = screen(...world(segments[i + 1]));
+          ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b);
+          ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.stroke();
+        }
+        return;
+      } else if (shape.type === "segment") {
+        points = [point(shape.a), point(shape.b)];
+      } else if (item.points) {
+        points = item.points.map(point);
+      }
+      if (points.length < 2) return;
+      const transformed = points.map(p => screen(...world(p)));
+      ctx.beginPath();
+      ctx.moveTo(...transformed[0]);
+      transformed.slice(1).forEach(p => ctx.lineTo(...p));
+      if (points.length > 2) ctx.closePath();
+      ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 1;
+      if (points.length > 2) ctx.fill();
+      ctx.stroke();
+    }
+
+    function drawIntent(decision, position, screen) {
+      const intent = decision.intent ?? {};
+      const [x, y] = point(position);
+      let dx = Number(intent.horizontal ?? 0), dy = 0;
+      if (intent.dash) {
+        dx = Number(intent.dash_direction?.x ?? dx);
+        dy = Number(intent.dash_direction?.y ?? 0);
+      }
+      if (intent.up) dy = -1;
+      if (intent.down) dy = 1;
+      if (Math.abs(dx) + Math.abs(dy) < .1) return;
+      const [sx, sy] = screen(x, y), [ex, ey] = screen(x + dx * 22, y + dy * 22);
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey);
+      ctx.strokeStyle = "#ffcf74"; ctx.lineWidth = 3; ctx.stroke();
+      const angle = Math.atan2(ey - sy, ex - sx);
+      ctx.beginPath(); ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - 8 * Math.cos(angle - .45), ey - 8 * Math.sin(angle - .45));
+      ctx.lineTo(ex - 8 * Math.cos(angle + .45), ey - 8 * Math.sin(angle + .45));
+      ctx.closePath(); ctx.fillStyle = "#ffcf74"; ctx.fill();
+    }
+
+    function actionNames(intent = {}) {
+      const actions = [];
+      const horizontal = Number(intent.horizontal ?? 0);
+      if (horizontal < -.1) actions.push("mover ←");
+      if (horizontal > .1) actions.push("mover →");
+      if (intent.jump) actions.push("saltar");
+      if (intent.dash) actions.push("dash");
+      if (intent.grab) actions.push("agarrar");
+      if (intent.down) actions.push("bajar");
+      if (intent.up) actions.push("subir");
+      return actions.length ? actions : ["esperar"];
+    }
+
+    async function refresh() {
+      try {
+        const response = await fetch("/api/state", {cache: "no-store"});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error ?? "Error de simulación");
+        geometry = data.geometry;
+        const obs = data.observation;
+        const p1 = obs.players.player_1, p2 = obs.players.player_2;
+        const p2Position = point(p2.position);
+        if (lastTick !== null && obs.tick < lastTick) trail = [];
+        lastTick = obs.tick;
+        if (lastP2 && (lastP2[0] !== p2Position[0] || lastP2[1] !== p2Position[1])) {
+          trail.push(lastP2);
+          if (trail.length > 80) trail.shift();
+        }
+        lastP2 = p2Position;
+        const decision = obs.cpu_decision ?? {};
+        const stateNames = {OWN_TURN: "Turno propio", OPPONENT_TURN: "Turno rival", INACTIVE: "Inactiva"};
+        document.getElementById("level").textContent = `ARENA · ${obs.level}`;
+        document.getElementById("state").textContent = `${decision.player ?? "CPU"} · ${stateNames[decision.state] ?? decision.state ?? "sin decisión"}`;
+        const actions = document.getElementById("actions");
+        actions.replaceChildren(...actionNames(decision.intent).map(name => {
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = name;
+          return tag;
+        }));
+        document.getElementById("reason").textContent = decision.reason || "La flecha amarilla muestra la intención de movimiento actual.";
+        document.getElementById("p1").textContent = `${point(p1.position).map(n => n.toFixed(0)).join(", ")}`;
+        document.getElementById("p2").textContent = `${p2Position.map(n => n.toFixed(0)).join(", ")}`;
+        document.getElementById("balloon").textContent = `${point(obs.balloon.position).map(n => n.toFixed(0)).join(", ")}`;
+        document.getElementById("turn").textContent = obs.current_turn || "—";
+        document.getElementById("score").textContent = `${obs.score.points.player_1} / ${obs.score.points.player_2}`;
+        document.getElementById("speed").textContent = `${Math.hypot(...point(p2.velocity)).toFixed(1)} px/s`;
+        document.getElementById("tick").textContent = `Tick ${obs.tick}${data.paused ? " · pausado" : ""}`;
+        document.getElementById("pause").textContent = data.paused ? "Continuar" : "Pausar";
+        const eventList = document.getElementById("events");
+        const eventItems = data.events.slice(-5).reverse().map(event => {
+          const item = document.createElement("li");
+          item.textContent = `${event.type} · ${event.reason || event.winner || event.player || ""}`;
+          return item;
+        });
+        if (!eventItems.length) {
+          const empty = document.createElement("li");
+          empty.className = "subtle";
+          empty.textContent = "Sin eventos";
+          eventItems.push(empty);
+        }
+        eventList.replaceChildren(...eventItems);
+        document.getElementById("error").textContent = "";
+        renderMap(obs);
+      } catch (error) {
+        document.getElementById("error").textContent = error.message;
+      }
+      setTimeout(refresh, 150);
+    }
+
+    async function control(action) {
+      const response = await fetch("/api/control", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({action})
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        document.getElementById("error").textContent = result.error;
+      }
+    }
+    document.getElementById("pause").addEventListener("click", () => control("pause"));
+    document.getElementById("reset").addEventListener("click", () => control("reset"));
+    refresh();
+  </script>
+</body>
+</html>

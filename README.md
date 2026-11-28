@@ -31,6 +31,20 @@ godot --headless --path . res://src/scenes/simulation/cpu_simulation.tscn -- \
   --port=8765 --level=classic --speed=1 --seed=42 --mode=cpu-vs-cpu
 ```
 
+### Browser dashboard
+
+With Godot 4.x and Python 3 installed, start the local dashboard with:
+
+```sh
+python3 tools/cpu_dashboard.py
+```
+
+Open `http://127.0.0.1:8766`. It starts a headless simulation using the local
+GDScript CPU and shows the arena, player and balloon positions, current
+movement intent, and recent scoring events. The dashboard and simulation bind
+only to loopback. Choose another HTTP port with `--port` (for example,
+`--port 9000`) or an arena with `--level sky-towers`.
+
 See [the headless CPU bridge documentation](docs/cpu-ai-bridge.md) for the
 protocol and client examples.
 

@@ -37,6 +37,19 @@ func _run_test() -> void:
 	balloon.gravity_scale = 0.0
 	balloon.global_position = Vector2(240.0, 50.0)
 	balloon.linear_velocity = Vector2(0.0, 60.0)
+	player.cpu_controller.use_local_brain()
+	var local_intent: CPUIntent = player.cpu_controller.update_decision(1.0 / 60.0)
+	var local_decision: Dictionary = CPUObservationBuilder.build_for(player).get(
+		"cpu_decision", {}
+	)
+	if not _expect(
+		local_decision.get("state") == "OWN_TURN"
+		and local_decision.get("player") == "player_2"
+		and local_decision.get("intent", {}).get("horizontal") == local_intent.horizontal
+		and local_decision.get("intent", {}).get("jump") == local_intent.jump,
+		"Observation omitted the local CPU's current state and action intent."
+	):
+		return
 	var graph := NAV_GRAPH.new()
 	graph.load_graph(
 		{
@@ -56,7 +69,7 @@ func _run_test() -> void:
 	)
 	var brain = TEST_CPU_BRAIN.new(player, graph)
 	player.cpu_controller.set_brain(brain)
-	var intent: CPUIntent = brain.decide(1.0 / 60.0)
+	var intent: CPUIntent = player.cpu_controller.update_decision(1.0 / 60.0)
 	var snapshot = brain.decision_snapshot
 	if not _expect(
 		snapshot != null
@@ -71,6 +84,21 @@ func _run_test() -> void:
 		and snapshot.route_change_reason == brain.last_route_change_reason
 		and snapshot.predicted_trajectory.size() > 1,
 		"CPU decision snapshot omitted or mismatched per-tick route telemetry."
+	):
+		return
+	var observation := CPUObservationBuilder.build_for(player)
+	var decision: Dictionary = observation.get("cpu_decision", {})
+	var expected_route: Array[int] = []
+	for node_id: int in snapshot.route:
+		expected_route.append(node_id)
+	if not _expect(
+		decision.get("state") == snapshot.state
+		and decision.get("reason") == snapshot.reason
+		and decision.get("target_position")
+		== {"x": snapshot.target_position.x, "y": snapshot.target_position.y}
+		and decision.get("intent", {}).get("horizontal") == intent.horizontal
+		and decision.get("route") == expected_route,
+		"Bridge observation did not include the active CPU decision telemetry."
 	):
 		return
 	balloon.global_position.x = 200.0
