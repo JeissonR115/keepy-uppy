@@ -49,6 +49,8 @@ Main
 
 ## Módulos
 
+- [Arquitectura técnica](technical/architecture.md): visión, módulos, estados,
+  física, CPU, pruebas, instalación y límites del proyecto.
 - [Controles y asignaciones](modules/controls.md): Input Map, lectura de entradas, validación y persistencia de teclas.
 - [Jugador y bot](modules/player.md): movimiento, salto, dash, empujes, presentación y lógica del bot.
 - [Globo y física](modules/balloon.md): contactos, impulsos, gravedad, límites de velocidad y efecto al tocar el suelo.

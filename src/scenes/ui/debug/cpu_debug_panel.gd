@@ -71,6 +71,11 @@ func _ready() -> void:
 	visibility_button.tooltip_text = "Hide CPU debug options"
 	visibility_button.add_theme_font_size_override("font_size", 6)
 	visibility_button.custom_minimum_size = Vector2(32.0, 14.0)
+	visibility_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	visibility_button.offset_left = -36.0
+	visibility_button.offset_top = 4.0
+	visibility_button.offset_right = -4.0
+	visibility_button.offset_bottom = 18.0
 	add_child(visibility_button)
 	visibility_button.pressed.connect(_toggle_options)
 

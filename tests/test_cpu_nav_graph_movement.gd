@@ -41,10 +41,14 @@ func _run_test() -> void:
 	balloon.collision_mask = 0
 	player.bot_enabled = true
 
-	var floor_node := graph.get_nearest_point_id(level_manager.active_arena.player_1_spawn)
-	var platform_node := _find_platform_pair(graph, floor_node)
-	if not _expect(platform_node >= 0, "Classic graph has no verified jump/drop-through pair."):
+	var platform_pair := _find_platform_pair(graph)
+	if not _expect(
+		platform_pair.size() == 2,
+		"Classic graph has no verified jump/drop-through pair.",
+	):
 		return
+	var floor_node := int(platform_pair[0])
+	var platform_node := int(platform_pair[1])
 	var floor_position := graph.get_point_position(floor_node)
 	player.reset_for_round(floor_position)
 	for _frame in range(3):
@@ -115,14 +119,15 @@ func _run_test() -> void:
 	quit()
 
 
-func _find_platform_pair(graph: NavGraph, floor_node: int) -> int:
-	for point_id: int in graph.get_point_ids():
-		if (
-			graph.get_edge_action(floor_node, point_id) == "JUMP"
-			and graph.get_edge_action(point_id, floor_node) == "DROP_THROUGH"
-		):
-			return point_id
-	return -1
+func _find_platform_pair(graph: NavGraph) -> Array[int]:
+	for floor_id: int in graph.get_point_ids():
+		for point_id: int in graph.get_point_ids():
+			if (
+				graph.get_edge_action(floor_id, point_id) == "JUMP"
+				and graph.get_edge_action(point_id, floor_id) == "DROP_THROUGH"
+			):
+				return [floor_id, point_id]
+	return []
 
 
 func _find_climb_edge(graph: NavGraph) -> Array[int]:

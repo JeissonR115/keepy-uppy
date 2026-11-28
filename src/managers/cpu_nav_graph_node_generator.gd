@@ -229,44 +229,70 @@ static func _walls_at_height(
 	left_probe_offset: float,
 ) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	var left_boundary_query := PhysicsRayQueryParameters2D.create(
-		Vector2(bounds.position.x + left_probe_offset, y),
-		Vector2(bounds.position.x, y),
-		collision_mask,
-		exclusions,
-	)
-	left_boundary_query.collide_with_areas = false
-	var left_boundary_hit := space.intersect_ray(left_boundary_query)
-	if (
-		not left_boundary_hit.is_empty()
-		and absf(Vector2(left_boundary_hit["normal"]).x) >= WALL_NORMAL_X
-	):
-		result.append({
-			"position": left_boundary_hit["position"],
-			"normal": left_boundary_hit["normal"],
-		})
-	var ray_start_x := bounds.position.x
-	for _surface_index in range(MAX_SURFACES_PER_COLUMN):
-		if ray_start_x >= bounds.end.x:
-			break
-		var query := PhysicsRayQueryParameters2D.create(
-			Vector2(ray_start_x, y),
+	var boundary_queries := [
+		[
+			Vector2(bounds.position.x + left_probe_offset, y),
+			Vector2(bounds.position.x, y),
+		],
+		[
+			Vector2(bounds.end.x - left_probe_offset, y),
 			Vector2(bounds.end.x, y),
+		],
+	]
+	for boundary_query_points: Array in boundary_queries:
+		var boundary_query := PhysicsRayQueryParameters2D.create(
+			boundary_query_points[0],
+			boundary_query_points[1],
 			collision_mask,
 			exclusions,
 		)
-		query.collide_with_areas = false
-		var hit := space.intersect_ray(query)
-		if hit.is_empty():
-			break
-		var hit_position: Vector2 = hit["position"]
-		var normal: Vector2 = hit["normal"]
-		if absf(normal.x) >= WALL_NORMAL_X:
-			result.append({"position": hit_position, "normal": normal})
-		var next_x := hit_position.x + 0.25
-		if next_x <= ray_start_x:
-			break
-		ray_start_x = next_x
+		boundary_query.collide_with_areas = false
+		var boundary_hit := space.intersect_ray(boundary_query)
+		if (
+			not boundary_hit.is_empty()
+			and absf(Vector2(boundary_hit["normal"]).x) >= WALL_NORMAL_X
+		):
+			result.append({
+				"position": boundary_hit["position"],
+				"normal": boundary_hit["normal"],
+			})
+	var scan_directions: Array[Array] = [
+		[Vector2(bounds.position.x, y), Vector2(bounds.end.x, y)],
+		[Vector2(bounds.end.x, y), Vector2(bounds.position.x, y)],
+	]
+	for scan_points: Array in scan_directions:
+		var ray_start: Vector2 = scan_points[0]
+		var ray_end: Vector2 = scan_points[1]
+		for _surface_index in range(MAX_SURFACES_PER_COLUMN):
+			if (
+				ray_end.x >= ray_start.x
+				and ray_start.x >= bounds.end.x
+			) or (
+				ray_end.x < ray_start.x
+				and ray_start.x <= bounds.position.x
+			):
+				break
+			var query := PhysicsRayQueryParameters2D.create(
+				ray_start,
+				ray_end,
+				collision_mask,
+				exclusions,
+			)
+			query.collide_with_areas = false
+			var hit := space.intersect_ray(query)
+			if hit.is_empty():
+				break
+			var hit_position: Vector2 = hit["position"]
+			var normal: Vector2 = hit["normal"]
+			if absf(normal.x) >= WALL_NORMAL_X:
+				result.append({"position": hit_position, "normal": normal})
+			var next_x := hit_position.x + (0.25 if ray_end.x > ray_start.x else -0.25)
+			if (
+				(ray_end.x > ray_start.x and next_x <= ray_start.x)
+				or (ray_end.x < ray_start.x and next_x >= ray_start.x)
+			):
+				break
+			ray_start.x = next_x
 	return result
 
 

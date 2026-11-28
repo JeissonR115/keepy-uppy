@@ -38,6 +38,28 @@ func _run_test() -> void:
 		"Debug options should start visible with an available hide button."
 	):
 		return
+	var original_options_position: Vector2 = panel.options_panel.position
+	for viewport_size: Vector2i in [
+		Vector2i(640, 360),
+		Vector2i(960, 540),
+		Vector2i(1280, 720),
+	]:
+		root.size = viewport_size
+		await process_frame
+		var viewport_rect: Rect2 = panel.get_viewport().get_visible_rect()
+		var button_rect: Rect2 = panel.visibility_button.get_global_rect()
+		if not _expect(
+			panel.visibility_button.visible
+			and button_rect.size.x > 0.0
+			and button_rect.position.x >= 0.0
+			and button_rect.end.x <= viewport_rect.end.x + 0.5
+			and button_rect.end.x >= viewport_rect.end.x - 5.0
+			and absf(button_rect.position.y - viewport_rect.position.y) <= 5.0
+			and panel.options_panel.visible
+			and panel.options_panel.position == original_options_position,
+			"Visibility button is not top-right or the options panel moved at %s." % viewport_size,
+		):
+			return
 	panel.visibility_button.pressed.emit()
 	if not _expect(
 		not panel.options_panel.visible

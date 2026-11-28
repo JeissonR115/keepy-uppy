@@ -508,12 +508,12 @@ are:
 | Arena | Nodes | Directed edges | Isolated | Unreachable |
 | --- | ---: | ---: | --- | --- |
 | `primary-flat` | 43 | 108 | none | none |
-| `hazard-arena` | 100 | 315 | none | none |
-| `classic` | 62 | 208 | none | none |
-| `sky-towers` | 100 | 315 | none | none |
+| `hazard-arena` | 120 | 391 | 98 | 98 |
+| `classic` | 72 | 245 | none | none |
+| `sky-towers` | 120 | 391 | 98 | 98 |
 
 `hazard-arena` and `sky-towers` share geometry and currently contain the same
-isolated wall-contact node 50. The dashboard and validation test report it
+isolated wall-contact node 98. The dashboard and validation test report it
 instead of hiding it; it does not connect to either spawn component.
 
 ## Python client

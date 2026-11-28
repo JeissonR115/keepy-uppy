@@ -22,3 +22,9 @@ deterministic ordering, edge types, and reachability diagnostics. Isolated or
 unreachable nodes are reported rather than silently removed. `primary-flat`
 has no one-way platforms; the other arenas include tested
 `DROP_THROUGH` transitions where their geometry permits them.
+
+Generated nodes preserve mirrored support positions and opposite wall sides
+where the real collision geometry provides the counterpart. Centerline nodes
+are self-mirrored, and asymmetric or blocked surfaces retain only their real
+nodes. The versioned bundles are: `primary-flat` 43 nodes/108 directed edges,
+`classic` 72/245, `hazard-arena` 120/391, and `sky-towers` 120/391.
